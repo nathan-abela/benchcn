@@ -42,7 +42,7 @@ export default defineConfig({
     fumadocsMdx(),
     tailwindcss(),
     tanstackStart({
-      router: { basepath: siteConfig.basepath },
+      router: { basepath: siteConfig.basepath || "/" },
       sitemap: { host: siteConfig.url },
       prerender: { enabled: true, crawlLinks: true, failOnError: true },
       pages: [

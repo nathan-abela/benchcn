@@ -1,10 +1,16 @@
+/** True serves the site from GitHub Pages under the repo path, false from `CUSTOM_DOMAIN` at the root. */
+const GITHUB_PAGES: boolean = true;
+const CUSTOM_DOMAIN = "benchcn.dev";
+
+const REPO = { owner: "nathan-abela", name: "benchcn" } as const;
+
 export const siteConfig = {
   name: "benchcn",
   tagline: "Hardware and maker UI components for shadcn/ui",
   description:
     "Oscilloscopes, logic analyzers, seven-segment displays, pinout maps and actuator controls that behave like the real thing. Copy-paste React components built the shadcn way, live against a mock device, ready for your ESP32, Pico or Raspberry Pi.",
-  url: "https://nathan-abela.github.io/benchcn",
-  basepath: "/benchcn",
+  url: GITHUB_PAGES ? `https://${REPO.owner}.github.io/${REPO.name}` : `https://${CUSTOM_DOMAIN}`,
+  basepath: GITHUB_PAGES ? `/${REPO.name}` : "",
   registry: {
     namespace: "@benchcn",
     /** Every registry source file starts with this so public usage is findable on GitHub. */
@@ -17,8 +23,7 @@ export const siteConfig = {
     },
   },
   repo: {
-    owner: "nathan-abela",
-    name: "benchcn",
+    ...REPO,
     branch: "main",
     get url() {
       return `https://github.com/${siteConfig.repo.owner}/${siteConfig.repo.name}`;
