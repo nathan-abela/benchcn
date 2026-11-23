@@ -22,7 +22,7 @@ export type SiteNavProps = {
 
 /** Wordmark left; links, search, the repository and the theme switch grouped on the right. */
 export function SiteNav({ className, menu }: SiteNavProps): ReactElement {
-  const { setOpenSearch } = useSearchContext();
+  const { hotKey, setOpenSearch } = useSearchContext();
   const { resolvedTheme, setTheme } = useTheme();
 
   return (
@@ -62,12 +62,14 @@ export function SiteNav({ className, menu }: SiteNavProps): ReactElement {
           >
             <SearchIcon />
             <span className="hidden items-center gap-1 sm:inline-flex" aria-hidden>
-              <kbd className="bg-muted text-muted-foreground rounded px-1.5 py-0.5 font-sans text-[11px]">
-                Ctrl
-              </kbd>
-              <kbd className="bg-muted text-muted-foreground rounded px-1.5 py-0.5 font-sans text-[11px]">
-                K
-              </kbd>
+              {hotKey.map((key) => (
+                <kbd
+                  key={typeof key.key === "string" ? key.key : "modifier"}
+                  className="bg-muted text-muted-foreground rounded px-1.5 py-0.5 font-sans text-[11px]"
+                >
+                  {key.display}
+                </kbd>
+              ))}
             </span>
           </button>
           <span aria-hidden className="bg-border mx-2 hidden h-5 w-px sm:block" />
