@@ -284,7 +284,7 @@ function PinCell({
         <button
           type="button"
           onClick={() => onClick(pin)}
-          className="focus-visible:ring-ring/50 rounded-[5px] outline-none focus-visible:ring-[3px] active:scale-95"
+          className="focus-visible:ring-ring/50 rounded-[5px] transition-[scale] duration-100 outline-none focus-visible:ring-[3px] active:scale-95 motion-reduce:transition-none"
           aria-label={describePin(pin, assignments)}
         >
           {content}
