@@ -14,7 +14,12 @@ import {
 
 import { Slider } from "@/components/ui/slider";
 import { cn } from "@/lib/utils";
-import { INSTRUMENT_FRAME, InstrumentLabel } from "@/registry/benchcn/lib/instrument";
+import {
+  INSTRUMENT_FRAME,
+  InstrumentReadback,
+  InstrumentReadbacks,
+  InstrumentStatus,
+} from "@/registry/benchcn/lib/instrument";
 import { createRateLimiter, type RateLimiter } from "@/registry/benchcn/lib/pacing";
 import { decimalsOf, fractionOf } from "@/registry/benchcn/lib/stepper";
 
@@ -78,16 +83,6 @@ const STATUS_TEXT: Record<PwmSliderStatus, string> = {
   confirmed: "Confirmed",
   mismatch: "Mismatch",
   error: "Error",
-};
-
-const STATUS_DOT: Record<PwmSliderStatus, string> = {
-  unknown: "bg-muted-foreground/40",
-  idle: "bg-muted-foreground/60",
-  streaming: "bg-primary",
-  pending: "bg-warning motion-safe:animate-pulse",
-  confirmed: "bg-success",
-  mismatch: "bg-warning",
-  error: "bg-destructive",
 };
 
 const MARK_TONE: Partial<Record<PwmSliderStatus, string>> = {
@@ -164,13 +159,12 @@ export function PwmSlider({
             <span className="sr-only">, {unit}</span>
           </span>
           {description ? (
-            <span className="text-muted-foreground truncate text-xs">{description}</span>
+            <span className="text-muted-foreground text-xs text-pretty">{description}</span>
           ) : null}
         </div>
-        <span className="inline-flex shrink-0 items-center gap-1.5 text-xs" aria-live="polite">
-          <span aria-hidden className={cn("size-1.5 rounded-full", STATUS_DOT[status])} />
+        <InstrumentStatus tone={status} label={label}>
           {STATUS_TEXT[status]}
-        </span>
+        </InstrumentStatus>
       </div>
 
       <div className="flex flex-col gap-2">
@@ -198,7 +192,13 @@ export function PwmSlider({
             max={max}
             step={step}
             disabled={disabled}
-            className="touch-manipulation py-2 [&_[data-slot=slider-thumb]]:size-5 [&_[data-slot=slider-track]]:h-2!"
+            className={cn(
+              // The control takes a finger's height of touches and gives the room back in margin,
+              // so the layout does not move.
+              "-my-2.5 touch-manipulation *:min-h-11 [&_[data-slot=slider-thumb]]:size-5 [&_[data-slot=slider-track]]:h-2!",
+              // Focus lands on the input inside the thumb, so the ring has to look there for it.
+              "[&_[data-slot=slider-thumb]:has(:focus-visible)]:ring-3",
+            )}
             onValueChange={(value, details) => {
               const next = first(value);
               setDraft(next);
@@ -221,38 +221,27 @@ export function PwmSlider({
         </div>
       </div>
 
-      <div className="@container">
-        <dl className="grid grid-cols-3 gap-x-4 gap-y-3 text-sm font-medium tabular-nums @max-[300px]:grid-cols-2">
-          <div className="flex flex-col gap-1">
-            <dt>
-              <InstrumentLabel>Confirmed</InstrumentLabel>
-            </dt>
-            <dd
-              className={cn(
-                status === "mismatch" && "text-warning",
-                status === "error" && "text-destructive",
-                status === "confirmed" && "text-success",
-              )}
-            >
-              {confirmed === null ? "--" : withUnit(confirmed)}
-            </dd>
-          </div>
-          <div className="flex flex-col gap-1">
-            <dt>
-              <InstrumentLabel>Commanded</InstrumentLabel>
-            </dt>
-            <dd>{commanded === null ? "--" : withUnit(commanded)}</dd>
-          </div>
-          <div className="flex flex-col gap-1">
-            <dt>
-              <InstrumentLabel>{error ? "Error" : "Latency"}</InstrumentLabel>
-            </dt>
-            <dd className={cn(error && "text-destructive")}>
-              {error ? error : latency === null ? "--" : `${Math.round(latency)} ms`}
-            </dd>
-          </div>
-        </dl>
-      </div>
+      <InstrumentReadbacks>
+        <InstrumentReadback label="Commanded">
+          {commanded === null ? "--" : withUnit(commanded)}
+        </InstrumentReadback>
+        <InstrumentReadback
+          label="Confirmed"
+          className={cn(
+            status === "mismatch" && "text-warning",
+            status === "error" && "text-destructive",
+            status === "confirmed" && "text-success",
+          )}
+        >
+          {confirmed === null ? "--" : withUnit(confirmed)}
+        </InstrumentReadback>
+        <InstrumentReadback
+          label={error ? "Error" : "Latency"}
+          className={cn(error && "text-destructive")}
+        >
+          {error ? error : latency === null ? "--" : `${Math.round(latency)} ms`}
+        </InstrumentReadback>
+      </InstrumentReadbacks>
       {children}
     </div>
   );
