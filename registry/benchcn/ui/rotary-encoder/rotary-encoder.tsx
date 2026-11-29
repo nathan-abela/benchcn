@@ -1,7 +1,8 @@
 // benchcn.dev · rotary-encoder
-// A detented knob for a numeric setpoint, like the encoder on a bench supply. Each click moves one
-// step and turning stays local until the hand stops, then one command goes out. The ring shows
-// what was asked for and a mark on it shows what the device confirmed, so a clamp is visible.
+// A detented knob for a numeric setpoint, like the encoder on a bench supply. It turns the way a
+// knob does, by dragging round its centre: each detent is one step, and turning stays local until
+// the hand stops, then one command goes out. The ring shows what was asked for and a mark on it
+// shows what the device confirmed, so a clamp is visible.
 import {
   type ComponentProps,
   type KeyboardEvent,
@@ -17,8 +18,9 @@ import {
 import { cn } from "@/lib/utils";
 import {
   INSTRUMENT_FRAME,
-  InstrumentLabel,
-  useReducedMotion,
+  InstrumentReadback,
+  InstrumentReadbacks,
+  InstrumentStatus,
 } from "@/registry/benchcn/lib/instrument";
 import { createSettle, type Settle } from "@/registry/benchcn/lib/pacing";
 import {
@@ -61,7 +63,7 @@ export type RotaryEncoderProps = Omit<ComponentProps<"div">, "onChange"> & {
   updatedAt?: number;
   /** Called once per gesture, after the knob has been still for `settleMs`. */
   onCommand: (next: number) => void;
-  /** The push button: a click without turning, Enter or Space. */
+  /** The push button: a press without turning, Enter or Space. */
   onPress?: () => void;
   /** What a press does, such as "Change step". Shown under the knob and read to screen readers. */
   pressLabel?: string;
@@ -70,11 +72,14 @@ export type RotaryEncoderProps = Omit<ComponentProps<"div">, "onChange"> & {
   disabled?: boolean;
 };
 
-const PX_PER_DETENT = 12;
 const WHEEL_PER_DETENT = 50;
 const DETENTS_PER_TURN = 24;
+const DEGREES_PER_DETENT = 360 / DETENTS_PER_TURN;
 const SWEEP = 270;
-const CLICK_SLOP = 4;
+/** Pixels a press may wander and still be a press. A fingertip rolls as it lands. */
+const PRESS_SLOP = 10;
+/** Share of the knob's radius round its centre where a finger's angle swings too wildly to follow. */
+const DEAD_ZONE = 0.2;
 
 const STATUS_TEXT: Record<RotaryEncoderStatus, string> = {
   unknown: "Unknown",
@@ -84,16 +89,6 @@ const STATUS_TEXT: Record<RotaryEncoderStatus, string> = {
   confirmed: "Confirmed",
   mismatch: "Mismatch",
   error: "Error",
-};
-
-const STATUS_DOT: Record<RotaryEncoderStatus, string> = {
-  unknown: "bg-muted-foreground/40",
-  idle: "bg-muted-foreground/60",
-  draft: "bg-muted-foreground/60",
-  pending: "bg-warning motion-safe:animate-pulse",
-  confirmed: "bg-success",
-  mismatch: "bg-warning",
-  error: "bg-destructive",
 };
 
 const MARK_FILL: Partial<Record<RotaryEncoderStatus, string>> = {
@@ -116,6 +111,16 @@ export function rotaryEncoderStatus(
   return "confirmed";
 }
 
+/** Degrees clockwise from straight up of a point seen from a centre, from -180 to 180. */
+export function angleFrom(centerX: number, centerY: number, x: number, y: number): number {
+  return (Math.atan2(x - centerX, centerY - y) * 180) / Math.PI;
+}
+
+/** The shortest signed turn from one angle to another, in degrees, clockwise positive. */
+export function angleDelta(from: number, to: number): number {
+  return ((((to - from) % 360) + 540) % 360) - 180;
+}
+
 /** A point on the dial, `degrees` clockwise from straight up. */
 function polar(radius: number, degrees: number): { x: number; y: number } {
   const a = (degrees * Math.PI) / 180;
@@ -128,10 +133,30 @@ const ARC_START = polar(54, -SWEEP / 2);
 const ARC_END = polar(54, SWEEP / 2);
 const ARC = `M ${ARC_START.x} ${ARC_START.y} A 54 54 0 1 1 ${ARC_END.x} ${ARC_END.y}`;
 const KNURL = Array.from({ length: DETENTS_PER_TURN }, (_, i) => {
-  const angle = (360 / DETENTS_PER_TURN) * i;
+  const angle = DEGREES_PER_DETENT * i;
   return { from: polar(37, angle), to: polar(41, angle) };
 });
 const INDICATOR = polar(32, 0);
+
+type Drag = {
+  pointerId: number;
+  x: number;
+  y: number;
+  rect: DOMRect;
+  /** Where the finger last was round the centre. `null` while it is in the dead zone. */
+  angle: number | null;
+  /** Degrees turned since the last detent. */
+  travel: number;
+  turning: boolean;
+};
+
+/** A pointer's angle round the knob's centre, or `null` in the dead zone at the middle. */
+function knobAngle(rect: DOMRect, x: number, y: number): number | null {
+  const centerX = rect.left + rect.width / 2;
+  const centerY = rect.top + rect.height / 2;
+  if (Math.hypot(x - centerX, y - centerY) < (rect.width / 2) * DEAD_ZONE) return null;
+  return angleFrom(centerX, centerY, x, y);
+}
 
 export function RotaryEncoder({
   label,
@@ -158,7 +183,6 @@ export function RotaryEncoder({
   ...props
 }: RotaryEncoderProps): ReactElement {
   const id = useId();
-  const reduced = useReducedMotion();
   const digits = precision ?? decimalsOf(step);
   const format = (n: number) => n.toFixed(digits);
   const withUnit = (n: number) => `${format(n)}${unit ? ` ${unit}` : ""}`;
@@ -167,7 +191,7 @@ export function RotaryEncoder({
   const [turns, setTurns] = useState(0);
   const [pressed, setPressed] = useState(false);
   const draftRef = useRef<number | null>(null);
-  const drag = useRef<{ x: number; y: number; travel: number; moved: number } | null>(null);
+  const drag = useRef<Drag | null>(null);
   const wheel = useRef(0);
   const knob = useRef<HTMLDivElement>(null);
   const commandRef = useRef(onCommand);
@@ -241,28 +265,48 @@ export function RotaryEncoder({
   }, []);
 
   const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
-    if (disabled || event.button !== 0) return;
+    // One finger turns the knob. A second one landing must not move the value.
+    if (disabled || event.button !== 0 || drag.current) return;
     event.currentTarget.setPointerCapture(event.pointerId);
-    drag.current = { x: event.clientX, y: event.clientY, travel: 0, moved: 0 };
+    const rect = event.currentTarget.getBoundingClientRect();
+    drag.current = {
+      pointerId: event.pointerId,
+      x: event.clientX,
+      y: event.clientY,
+      rect,
+      // Counted from where the finger landed, so a turn loses nothing to the press slop.
+      angle: knobAngle(rect, event.clientX, event.clientY),
+      travel: 0,
+      turning: false,
+    };
     setPressed(true);
   };
   const onPointerMove = (event: PointerEvent<HTMLDivElement>) => {
     const d = drag.current;
-    if (!d) return;
-    const dx = event.clientX - d.x;
-    const dy = event.clientY - d.y;
-    d.x = event.clientX;
-    d.y = event.clientY;
-    d.moved += Math.abs(dx) + Math.abs(dy);
-    const { detents, remainder } = detentsFromTravel(d.travel + dx - dy, PX_PER_DETENT);
-    d.travel = remainder;
-    turn(detents);
+    if (!d || event.pointerId !== d.pointerId) return;
+    if (!d.turning) {
+      if (Math.hypot(event.clientX - d.x, event.clientY - d.y) < PRESS_SLOP) return;
+      d.turning = true;
+      setPressed(false);
+    }
+    const angle = knobAngle(d.rect, event.clientX, event.clientY);
+    if (angle !== null && d.angle !== null) {
+      const { detents, remainder } = detentsFromTravel(
+        d.travel + angleDelta(d.angle, angle),
+        DEGREES_PER_DETENT,
+        Math.round,
+      );
+      d.travel = remainder;
+      turn(detents);
+    }
+    d.angle = angle;
   };
-  const endDrag = (asPress: boolean) => {
+  const endDrag = (pointerId: number, asPress: boolean) => {
     const d = drag.current;
+    if (!d || d.pointerId !== pointerId) return;
     drag.current = null;
     setPressed(false);
-    if (asPress && d && d.moved < CLICK_SLOP) press();
+    if (asPress && !d.turning) press();
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
@@ -305,13 +349,12 @@ export function RotaryEncoder({
             {label}
           </span>
           {description ? (
-            <span className="text-muted-foreground truncate text-xs">{description}</span>
+            <span className="text-muted-foreground text-xs text-pretty">{description}</span>
           ) : null}
         </div>
-        <span className="inline-flex shrink-0 items-center gap-1.5 text-xs" aria-live="polite">
-          <span aria-hidden className={cn("size-1.5 rounded-full", STATUS_DOT[status])} />
+        <InstrumentStatus tone={status === "draft" ? "idle" : status} label={label}>
           {STATUS_TEXT[status]}
-        </span>
+        </InstrumentStatus>
       </div>
 
       <div className="flex flex-col items-center gap-2">
@@ -335,9 +378,9 @@ export function RotaryEncoder({
           )}
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
-          onPointerUp={() => endDrag(true)}
-          onPointerCancel={() => endDrag(false)}
-          onLostPointerCapture={() => endDrag(false)}
+          onPointerUp={(event) => endDrag(event.pointerId, true)}
+          onPointerCancel={(event) => endDrag(event.pointerId, false)}
+          onLostPointerCapture={(event) => endDrag(event.pointerId, false)}
           onKeyDown={onKeyDown}
           onBlur={() => settle.current?.flush()}
           onContextMenu={(event) => event.preventDefault()}
@@ -365,19 +408,20 @@ export function RotaryEncoder({
                 strokeWidth={2}
               />
             ) : null}
+            {/* Seen head-on, a pushed knob sinks toward its centre, it does not slide down. */}
             <g
+              className="transition-transform duration-[60ms] ease-out motion-reduce:transition-none"
               style={{
                 transform: `scale(${pressed ? 0.96 : 1})`,
                 transformOrigin: "60px 60px",
-                transition: reduced ? "none" : "transform 100ms ease-out",
               }}
             >
               <circle cx={60} cy={60} r={42} fill="var(--background)" stroke="var(--border)" />
               <g
+                className="transition-transform duration-[90ms] ease-out motion-reduce:transition-none"
                 style={{
-                  transform: `rotate(${(turns * 360) / DETENTS_PER_TURN}deg)`,
+                  transform: `rotate(${turns * DEGREES_PER_DETENT}deg)`,
                   transformOrigin: "60px 60px",
-                  transition: reduced ? "none" : "transform 90ms ease-out",
                 }}
               >
                 {KNURL.map(({ from, to }) => (
@@ -411,38 +455,27 @@ export function RotaryEncoder({
         </p>
       </div>
 
-      <div className="@container">
-        <dl className="grid grid-cols-3 gap-x-4 gap-y-3 text-sm font-medium tabular-nums @max-[300px]:grid-cols-2">
-          <div className="flex flex-col gap-1">
-            <dt>
-              <InstrumentLabel>Confirmed</InstrumentLabel>
-            </dt>
-            <dd
-              className={cn(
-                status === "mismatch" && "text-warning",
-                status === "error" && "text-destructive",
-                status === "confirmed" && "text-success",
-              )}
-            >
-              {confirmed === null ? "--" : withUnit(confirmed)}
-            </dd>
-          </div>
-          <div className="flex flex-col gap-1">
-            <dt>
-              <InstrumentLabel>Commanded</InstrumentLabel>
-            </dt>
-            <dd>{commanded === null ? "--" : withUnit(commanded)}</dd>
-          </div>
-          <div className="flex flex-col gap-1">
-            <dt>
-              <InstrumentLabel>{error ? "Error" : "Latency"}</InstrumentLabel>
-            </dt>
-            <dd className={cn(error && "text-destructive")}>
-              {error ? error : latency === null ? "--" : `${Math.round(latency)} ms`}
-            </dd>
-          </div>
-        </dl>
-      </div>
+      <InstrumentReadbacks>
+        <InstrumentReadback label="Commanded">
+          {commanded === null ? "--" : withUnit(commanded)}
+        </InstrumentReadback>
+        <InstrumentReadback
+          label="Confirmed"
+          className={cn(
+            status === "mismatch" && "text-warning",
+            status === "error" && "text-destructive",
+            status === "confirmed" && "text-success",
+          )}
+        >
+          {confirmed === null ? "--" : withUnit(confirmed)}
+        </InstrumentReadback>
+        <InstrumentReadback
+          label={error ? "Error" : "Latency"}
+          className={cn(error && "text-destructive")}
+        >
+          {error ? error : latency === null ? "--" : `${Math.round(latency)} ms`}
+        </InstrumentReadback>
+      </InstrumentReadbacks>
       {children}
     </div>
   );

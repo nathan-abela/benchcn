@@ -1,11 +1,11 @@
 ---
 title: Rotary encoder
-description: Detented knob for a numeric setpoint, turned by drag, wheel or arrow keys, with a push-button action. It sends one command when turning stops and shows commanded versus confirmed.
+description: Detented knob for a numeric setpoint, turned round its centre by finger or mouse, by wheel or by arrow keys, with a push-button action. It sends one command when turning stops and shows commanded versus confirmed.
 ---
 
 <ComponentPreview name="rotary-encoder" />
 
-Drag the knob up or right to turn it, or focus it and use the wheel or arrow keys. Each detent is one step, and the value goes out once the knob has been still for 300 ms. Press the knob to cycle the step between 0.01, 0.1 and 1 V, like the encoder on a bench supply. The ring shows what you asked for, and the dot on it is what the supply confirmed.
+Turn the knob by dragging round its centre, one step per detent. Or focus it and use the wheel or arrow keys. The value goes out once the knob has been still for 300 ms. Press the knob to cycle the step between 0.01, 0.1 and 1 V, like the encoder on a bench supply. The ring shows what you asked for, and the dot on it is what the supply confirmed.
 
 ## Installation
 
@@ -71,19 +71,21 @@ export function SupplyVoltage() {
 
 | Input                     | Result                              |
 | ------------------------- | ----------------------------------- |
-| Drag up or right          | One step per 12 px                  |
+| Drag round the knob       | One step per 15°, 24 to a turn      |
 | Wheel, while focused      | One step per notch                  |
 | Arrow keys                | One step                            |
 | Shift + Arrow, Page Up/Dn | Ten steps                           |
 | Home / End                | `min` / `max`                       |
-| Click, Enter or Space     | `onPress`                           |
+| Press, Enter or Space     | `onPress`                           |
 | Escape                    | Drop a value that has not been sent |
+
+The knob turns by the angle your finger moves round its centre, so a full circle is 24 steps wherever you hold it, and dragging further out gives finer control.
 
 The wheel only turns a focused knob, so scrolling the page past it never changes a setpoint. Leaving the knob sends a value that is still settling.
 
 ## Accessibility
 
-The knob is a `slider` with its range, value and unit exposed, labelled by `label` and described by the range and `pressLabel`. The status is a polite live region. Under `prefers-reduced-motion` the knob turns and presses without easing and the waiting dot does not pulse.
+The knob is a `slider` with its range, value and unit exposed, labelled by `label` and described by the range and `pressLabel`. The status announces outcomes only, with the label in front ("Supply voltage: Confirmed"), so the states it passes through while you turn stay quiet. Under `prefers-reduced-motion` the knob turns and presses without easing and the waiting dot does not pulse.
 
 ## Ask your agent
 

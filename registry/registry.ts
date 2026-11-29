@@ -853,7 +853,7 @@ export const registry: RegistryItem[] = [
     type: "registry:ui",
     title: "Rotary encoder",
     description:
-      "Detented knob for a numeric setpoint, turned by drag, wheel or arrow keys, with step, min, max, optional wrap and a push-button action. Sends one command when turning stops and shows commanded versus confirmed.",
+      "Detented knob for a numeric setpoint, turned round its centre by finger or mouse, by wheel or by arrow keys, with step, min, max, optional wrap and a push-button action. Sends one command when turning stops and shows commanded versus confirmed.",
     files: [{ path: "registry/benchcn/ui/rotary-encoder/rotary-encoder.tsx", type: "registry:ui" }],
     registryDependencies: [
       `${ns}/tokens`,

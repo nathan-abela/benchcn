@@ -55,6 +55,13 @@ describe("detentsFromTravel", () => {
     // #when / #then
     expect(detentsFromTravel(-31, 12)).toEqual({ detents: -2, remainder: -7 });
   });
+
+  it("should click over halfway to the next detent when rounding", () => {
+    // #given a knob with 15 degrees to a detent, turned 8 degrees
+
+    // #when / #then
+    expect(detentsFromTravel(8, 15, Math.round)).toEqual({ detents: 1, remainder: -7 });
+  });
 });
 
 describe("roundTo", () => {
