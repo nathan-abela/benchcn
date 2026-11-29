@@ -359,7 +359,8 @@ export const props: Record<string, PropsDoc> = {
     rate: { type: "number", description: "Sends per second while held.", default: "10" },
     deadzone: {
       type: "number",
-      description: "Fraction of a gamepad stick's travel ignored around the centre.",
+      description:
+        "Fraction of the stick's travel ignored around the centre, for a finger as for a gamepad.",
       default: "0.12",
     },
     gamepad: {

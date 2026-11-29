@@ -5,7 +5,7 @@ description: Virtual joystick for teleoperating a robot from a touch pad, WASD o
 
 <ComponentPreview name="joystick" />
 
-Drag the knob, or focus the joystick and use W A S D or the arrow keys. Plug in a gamepad and its left stick drives too. Let go and it sends one zero straight away.
+Drag anywhere on the pad, or focus the joystick and use W A S D or the arrow keys. The stick moves by how far your finger has travelled since it landed, so touching the pad never drives by itself. Plug in a gamepad and its left stick drives too. Let go and it sends one zero straight away.
 
 ## Installation
 
@@ -46,15 +46,15 @@ The joystick sends a zero when input stops, but a dropped connection sends nothi
 
 | Source   | How                                                 | Priority |
 | -------- | --------------------------------------------------- | -------- |
-| Pointer  | Drag the knob, releasing anywhere stops             | First    |
+| Pointer  | Drag from where the finger lands, release to stop   | First    |
 | Keyboard | Focus the joystick, then W A S D or arrow keys      | Second   |
 | Gamepad  | Left stick of the first connected gamepad, deadzone | Third    |
 
-Diagonals are clamped to the unit circle, so driving and turning together is no faster than driving straight. Gamepad axes follow the W3C Standard Gamepad mapping.
+Diagonals are clamped to the unit circle, so driving and turning together is no faster than driving straight. `deadzone` applies to a finger as well as a gamepad, so a resting fingertip does not creep the robot. Only the first finger holds the stick: a second one neither steers nor stops it. Gamepad axes follow the W3C Standard Gamepad mapping.
 
 ## Accessibility
 
-The joystick is a button labelled with its keys, so it can be reached with Tab. Forward, turn and the active input are written out as text under it. Leaving it with Tab stops the drive.
+The joystick is a button named by `label` and described by its keys, so it can be reached with Tab. Forward, turn and the active input are written out as text under it. Leaving it with Tab stops the drive.
 
 ## Ask your agent
 
