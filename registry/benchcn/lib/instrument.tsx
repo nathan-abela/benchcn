@@ -1,6 +1,6 @@
 // benchcn.dev · instrument
-// Shared chrome for bench instruments: the bezel, engraved labels and numeric readouts, plus the
-// reduced-motion query every instrument respects.
+// Shared chrome for bench instruments: the bezel, engraved labels, numeric readouts, the key press
+// and the status badge the controls share, plus the reduced-motion query every instrument respects.
 import {
   type ComponentProps,
   type ReactElement,
@@ -24,6 +24,112 @@ export function InstrumentLabel({ className, ...props }: ComponentProps<"span">)
       className={cn("text-muted-foreground text-xs leading-none", className)}
       {...props}
     />
+  );
+}
+
+/**
+ * A key that sinks when pressed. Travel and shadow share one 60 ms transition, so the cap and its
+ * shadow never part company mid-press. `data-pressed` covers what `:active` cannot see: a key
+ * held from the keyboard, or a hold the component tracks itself.
+ */
+export const INSTRUMENT_KEY = [
+  "shadow-[inset_0_1px_0_0_rgb(255_255_255/0.06),0_1px_2px_0_rgb(0_0_0/0.2)]",
+  "transition-[translate,box-shadow,background-color,border-color,color] duration-[60ms] ease-out motion-reduce:transition-none",
+  "not-aria-disabled:active:translate-y-px not-aria-disabled:active:shadow-[inset_0_1px_3px_0_rgb(0_0_0/0.35)]",
+  "data-pressed:translate-y-px data-pressed:shadow-[inset_0_1px_3px_0_rgb(0_0_0/0.35)]",
+].join(" ");
+
+/** Where a command stands, in the words the controls already use for it. */
+export type InstrumentStatusTone =
+  | "unknown"
+  | "idle"
+  | "pending"
+  | "streaming"
+  | "confirmed"
+  | "mismatch"
+  | "error";
+
+const STATUS_DOT: Record<InstrumentStatusTone, string> = {
+  unknown: "bg-muted-foreground/40",
+  idle: "bg-muted-foreground/60",
+  pending: "bg-warning motion-safe:animate-pulse",
+  streaming: "bg-primary",
+  confirmed: "bg-success motion-safe:animate-[benchcn-confirm_350ms_ease-out]",
+  mismatch: "bg-warning",
+  error: "bg-destructive",
+};
+
+export type InstrumentStatusProps = Omit<ComponentProps<"span">, "children"> & {
+  tone: InstrumentStatusTone;
+  /** The status word beside the dot. */
+  children: ReactNode;
+  /** Names the control in the announcement, so "Confirmed" says what was confirmed. */
+  label: ReactNode;
+  /** Announce this state. Defaults to outcomes only, so states that pass in a moment stay quiet. */
+  announce?: boolean;
+  /** `assertive` interrupts the screen reader, for a stop. */
+  live?: "polite" | "assertive";
+};
+
+/** The dot and word every control shows for where its command stands. */
+export function InstrumentStatus({
+  tone,
+  label,
+  announce,
+  live = "polite",
+  className,
+  children,
+  ...props
+}: InstrumentStatusProps): ReactElement {
+  const spoken = announce ?? (tone === "confirmed" || tone === "mismatch" || tone === "error");
+  return (
+    <span
+      data-slot="instrument-status"
+      className={cn("inline-flex shrink-0 items-center gap-1.5 text-xs", className)}
+      {...props}
+    >
+      <span aria-hidden className={cn("size-1.5 rounded-full", STATUS_DOT[tone])} />
+      {/* One accessible copy at a time: the word itself, or the named announcement below. */}
+      <span aria-hidden={spoken || undefined}>{children}</span>
+      <span className="sr-only" aria-live={live} aria-atomic>
+        {spoken ? (
+          <>
+            {label}: {children}
+          </>
+        ) : null}
+      </span>
+    </span>
+  );
+}
+
+/**
+ * The readbacks under a control: three across, or label and value rows where the card is too
+ * narrow for columns, so the last one never sits alone under the other two.
+ */
+export function InstrumentReadbacks({ className, ...props }: ComponentProps<"dl">): ReactElement {
+  return (
+    <div className="@container">
+      <dl
+        className={cn(
+          "grid grid-cols-3 gap-x-4 gap-y-3 text-sm font-medium tabular-nums @max-[240px]:grid-cols-1 @max-[240px]:gap-y-2",
+          className,
+        )}
+        {...props}
+      />
+    </div>
+  );
+}
+
+export type InstrumentReadbackProps = ComponentProps<"dd"> & { label: ReactNode };
+
+export function InstrumentReadback({ label, ...props }: InstrumentReadbackProps): ReactElement {
+  return (
+    <div className="flex flex-col gap-1 @max-[240px]:flex-row @max-[240px]:items-baseline @max-[240px]:justify-between @max-[240px]:gap-3">
+      <dt>
+        <InstrumentLabel>{label}</InstrumentLabel>
+      </dt>
+      <dd {...props} />
+    </div>
   );
 }
 

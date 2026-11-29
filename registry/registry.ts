@@ -113,9 +113,14 @@ export const registry: RegistryItem[] = [
     type: "registry:lib",
     title: "Instrument chrome",
     description:
-      "Shared bezel, engraved labels, numeric readouts, channel colour tokens and the reduced-motion hook used by every benchcn instrument.",
+      "Shared bezel, engraved labels, numeric readouts, the key press and status badge the controls share, channel colour tokens and the reduced-motion hook used by every benchcn instrument.",
     files: [{ path: "registry/benchcn/lib/instrument.tsx", type: "registry:lib" }],
     registryDependencies: [`${ns}/tokens`],
+    css: {
+      "@keyframes benchcn-confirm": {
+        "40%": { scale: "1.8" },
+      },
+    },
     categories: ["data"],
     docs: docsUrl("theming"),
   },
