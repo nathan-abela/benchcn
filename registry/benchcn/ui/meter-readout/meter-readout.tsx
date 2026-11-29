@@ -92,29 +92,31 @@ export function MeterReadout({
       className={cn(INSTRUMENT_FRAME, "gap-4", className)}
       {...props}
     >
-      <div className="flex items-start justify-between gap-3">
-        <div className="flex min-w-0 items-baseline gap-2">
-          <span className="truncate text-sm font-medium">{label}</span>
+      {/* The mode and the buttons travel as a pair. In a card too narrow for one row they drop
+          under the label together, so the label keeps the whole first line instead of being cut. */}
+      <div className="flex flex-wrap items-baseline gap-2">
+        <span className="min-w-0 truncate text-sm font-medium">{label}</span>
+        <div className="flex grow flex-wrap items-baseline gap-x-3 gap-y-2">
           {mode ? <InstrumentLabel className="shrink-0">{mode}</InstrumentLabel> : null}
-        </div>
-        <div className="flex shrink-0 items-center gap-1">
-          <Button
-            variant={holding ? "secondary" : "outline"}
-            size="xs"
-            aria-pressed={holding}
-            disabled={!holding && !hasValue}
-            onClick={() => setHeld(holding ? null : (value as number))}
-          >
-            Hold
-          </Button>
-          <Button
-            variant="outline"
-            size="xs"
-            disabled={stats.count === 0}
-            onClick={() => setStats(EMPTY_STATS)}
-          >
-            Reset
-          </Button>
+          <div className="ml-auto flex shrink-0 items-center gap-1">
+            <Button
+              variant={holding ? "secondary" : "outline"}
+              size="xs"
+              aria-pressed={holding}
+              disabled={!holding && !hasValue}
+              onClick={() => setHeld(holding ? null : (value as number))}
+            >
+              Hold
+            </Button>
+            <Button
+              variant="outline"
+              size="xs"
+              disabled={stats.count === 0}
+              onClick={() => setStats(EMPTY_STATS)}
+            >
+              Reset
+            </Button>
+          </div>
         </div>
       </div>
 
@@ -149,7 +151,7 @@ export function MeterReadout({
         </div>
         <div className="flex flex-col gap-1">
           <dt>
-            <InstrumentLabel>Avg of {stats.count}</InstrumentLabel>
+            <InstrumentLabel>Avg</InstrumentLabel>
           </dt>
           <dd>{format(mean)}</dd>
         </div>
