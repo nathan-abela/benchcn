@@ -410,7 +410,7 @@ export const props: Record<string, PropsDoc> = {
     },
     onPress: {
       type: "() => void",
-      description: "The push button: a click without turning, Enter or Space.",
+      description: "The push button: a press without turning, Enter or Space.",
     },
     pressLabel: {
       type: "string",
