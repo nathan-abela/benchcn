@@ -151,6 +151,12 @@
   }
 }
 
+@keyframes benchcn-confirm {
+  40% {
+    scale: 1.8;
+  }
+}
+
 @keyframes benchcn-heartbeat {
   0%,
   28%,
