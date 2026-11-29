@@ -1,7 +1,8 @@
 // benchcn.dev · momentary-button
 // Hold to run: the output is on only while the button is held, for a jog, a horn or priming a
-// pump. On goes out at press and off on every way a hold can end (release, cancel, focus leaving,
-// the window or tab going away), and the device's own report shows whether it really stopped.
+// pump. On goes out at press and off on every way a hold can end (release, sliding off, cancel,
+// focus leaving, the window or tab going away), and the device's own report shows whether it
+// really stopped.
 import {
   type ComponentProps,
   type KeyboardEvent,
@@ -14,7 +15,14 @@ import {
 } from "react";
 
 import { cn } from "@/lib/utils";
-import { INSTRUMENT_FRAME, InstrumentLabel } from "@/registry/benchcn/lib/instrument";
+import {
+  INSTRUMENT_FRAME,
+  INSTRUMENT_KEY,
+  InstrumentReadback,
+  InstrumentReadbacks,
+  InstrumentStatus,
+  type InstrumentStatusTone,
+} from "@/registry/benchcn/lib/instrument";
 
 export type MomentaryStatus = "unknown" | "off" | "pending" | "on" | "stuck" | "mismatch" | "error";
 
@@ -61,14 +69,14 @@ const STATUS_TEXT: Record<MomentaryStatus, string> = {
   error: "Error",
 };
 
-const STATUS_DOT: Record<MomentaryStatus, string> = {
-  unknown: "bg-muted-foreground/40",
-  off: "bg-muted-foreground/60",
-  pending: "bg-warning motion-safe:animate-pulse",
-  on: "bg-success",
-  stuck: "bg-destructive",
-  mismatch: "bg-warning",
-  error: "bg-destructive",
+const STATUS_TONE: Record<MomentaryStatus, InstrumentStatusTone> = {
+  unknown: "unknown",
+  off: "idle",
+  pending: "pending",
+  on: "confirmed",
+  stuck: "error",
+  mismatch: "mismatch",
+  error: "error",
 };
 
 export function MomentaryButton({
@@ -139,6 +147,10 @@ export function MomentaryButton({
 
   const onPointerDown = (event: PointerEvent<HTMLButtonElement>) => {
     if (event.button !== 0) return;
+    // A touch stays captured by whatever it landed on, which hides the finger sliding off.
+    // Released, it leaves the button the way a mouse does and the hold ends.
+    const target = event.target as Element;
+    if (target.hasPointerCapture(event.pointerId)) target.releasePointerCapture(event.pointerId);
     start();
   };
   const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
@@ -161,27 +173,29 @@ export function MomentaryButton({
         <div className="flex min-w-0 flex-col gap-1">
           <span className="truncate text-sm font-medium">{label}</span>
           {description ? (
-            <span className="text-muted-foreground truncate text-xs">{description}</span>
+            <span className="text-muted-foreground text-xs text-pretty">{description}</span>
           ) : null}
         </div>
-        <span className="inline-flex shrink-0 items-center gap-1.5 text-xs" aria-live="polite">
-          <span aria-hidden className={cn("size-1.5 rounded-full", STATUS_DOT[status])} />
+        <InstrumentStatus
+          tone={STATUS_TONE[status]}
+          label={label}
+          // A hold-to-run must be heard stopping as well as starting.
+          announce={status !== "pending" && status !== "unknown"}
+        >
           {STATUS_TEXT[status]}
-        </span>
+        </InstrumentStatus>
       </div>
 
       <button
         type="button"
         aria-pressed={holding}
         disabled={disabled}
-        data-holding={holding || undefined}
+        data-pressed={holding || undefined}
         className={cn(
-          "bg-background flex h-14 w-full touch-manipulation items-center justify-center rounded-lg border px-4 text-sm font-medium select-none",
+          "bg-background flex h-14 w-full touch-none items-center justify-center rounded-lg border px-4 text-sm font-medium select-none",
           "focus-visible:ring-ring/50 outline-none focus-visible:ring-[3px]",
-          "shadow-[inset_0_1px_0_0_rgb(255_255_255/0.06),0_1px_2px_rgb(0_0_0/0.2)]",
-          "transition-[background-color,color,box-shadow] duration-100",
-          holding &&
-            "bg-primary text-primary-foreground border-primary shadow-[inset_0_2px_4px_rgb(0_0_0/0.35)]",
+          INSTRUMENT_KEY,
+          holding && "bg-primary text-primary-foreground border-primary",
           disabled && "cursor-not-allowed opacity-50",
         )}
         onPointerDown={onPointerDown}
@@ -196,38 +210,27 @@ export function MomentaryButton({
         {holding ? "Release to stop" : action}
       </button>
 
-      <div className="@container">
-        <dl className="grid grid-cols-3 gap-x-4 gap-y-3 text-sm font-medium tabular-nums @max-[300px]:grid-cols-2">
-          <div className="flex flex-col gap-1">
-            <dt>
-              <InstrumentLabel>Commanded</InstrumentLabel>
-            </dt>
-            <dd>{commanded === null ? "--" : commanded ? onLabel : offLabel}</dd>
-          </div>
-          <div className="flex flex-col gap-1">
-            <dt>
-              <InstrumentLabel>Confirmed</InstrumentLabel>
-            </dt>
-            <dd
-              className={cn(
-                status === "stuck" && "text-destructive",
-                status === "mismatch" && "text-warning",
-                status === "on" && "text-success",
-              )}
-            >
-              {confirmed === null ? "--" : confirmed ? onLabel : offLabel}
-            </dd>
-          </div>
-          <div className="flex flex-col gap-1">
-            <dt>
-              <InstrumentLabel>{error ? "Error" : "Latency"}</InstrumentLabel>
-            </dt>
-            <dd className={cn(error && "text-destructive")}>
-              {error ? error : latency === null ? "--" : `${Math.round(latency)} ms`}
-            </dd>
-          </div>
-        </dl>
-      </div>
+      <InstrumentReadbacks>
+        <InstrumentReadback label="Commanded">
+          {commanded === null ? "--" : commanded ? onLabel : offLabel}
+        </InstrumentReadback>
+        <InstrumentReadback
+          label="Confirmed"
+          className={cn(
+            status === "stuck" && "text-destructive",
+            status === "mismatch" && "text-warning",
+            status === "on" && "text-success",
+          )}
+        >
+          {confirmed === null ? "--" : confirmed ? onLabel : offLabel}
+        </InstrumentReadback>
+        <InstrumentReadback
+          label={error ? "Error" : "Latency"}
+          className={cn(error && "text-destructive")}
+        >
+          {error ? error : latency === null ? "--" : `${Math.round(latency)} ms`}
+        </InstrumentReadback>
+      </InstrumentReadbacks>
       {children}
     </div>
   );

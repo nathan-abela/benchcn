@@ -1307,9 +1307,6 @@
           "target": "components/ui/actuator-control.tsx"
         }
       ],
-      "dependencies": [
-        "motion"
-      ],
       "registryDependencies": [
         "@benchcn/tokens",
         "@benchcn/instrument",

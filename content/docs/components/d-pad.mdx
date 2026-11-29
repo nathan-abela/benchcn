@@ -5,7 +5,7 @@ description: Directional pad for stepped jogging of a CNC or printer axis or a c
 
 <ComponentPreview name="d-pad" />
 
-Press an arrow to move the stage one step. Hold it and it repeats after 400 ms. Pick 0.1, 1 or 10 mm, or focus the pad and use the arrow keys. The X and Y readouts are the positions the stage acknowledged, not the ones you asked for.
+Press an arrow to move the stage one step. Hold it and it repeats after 400 ms, every 150 ms. Pick 0.1, 1 or 10 mm, or focus the pad and use the arrow keys. The X and Y readouts are the positions the stage acknowledged, not the ones you asked for.
 
 ## Installation
 
@@ -65,11 +65,11 @@ Rename the axes and use degrees.
 | Home       | `onHome`                       |
 | Tab        | The pad, then each step size   |
 
-The operating system's key repeat is ignored. Holding uses `repeatDelay` and `repeatInterval` like the pointer. Repeating stops on release, pointer cancel, focus leaving, the window losing focus or the tab hiding.
+The operating system's key repeat is ignored. Holding uses `repeatDelay` and `repeatInterval` like the pointer. Repeating stops on release, the pointer sliding off the arrow, pointer cancel, focus leaving, the window losing focus or the tab hiding.
 
 ## Accessibility
 
-The pad is a focusable group labelled by `label` and described by its keys, so it is one tab stop. Each arrow is labelled with its axis and step, such as "X +1.0 mm", and the step sizes are toggle buttons with `aria-pressed`. The status is a polite live region.
+The pad is a focusable group labelled by `label` and described by its keys, so it is one tab stop. Each arrow is labelled with its axis and step, such as "X +1.0 mm", and the step sizes are toggle buttons with `aria-pressed`. The status only announces an error, so a held arrow does not narrate every step.
 
 ## Ask your agent
 

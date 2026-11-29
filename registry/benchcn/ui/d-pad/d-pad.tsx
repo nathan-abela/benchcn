@@ -17,7 +17,12 @@ import {
 
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { INSTRUMENT_FRAME, InstrumentLabel } from "@/registry/benchcn/lib/instrument";
+import {
+  INSTRUMENT_FRAME,
+  INSTRUMENT_KEY,
+  InstrumentLabel,
+  InstrumentStatus,
+} from "@/registry/benchcn/lib/instrument";
 import { createRepeater, type Repeater } from "@/registry/benchcn/lib/pacing";
 import { decimalsOf } from "@/registry/benchcn/lib/stepper";
 
@@ -67,8 +72,10 @@ const ROTATION: Record<DPadDirection, number> = { up: 0, right: 90, down: 180, l
 
 const DEFAULT_STEPS = [0.1, 1, 10];
 
-const CELL =
-  "bg-background flex size-12 touch-manipulation items-center justify-center rounded-lg border select-none outline-none transition-colors duration-100 disabled:cursor-not-allowed";
+const CELL = cn(
+  "bg-background flex size-12 touch-none items-center justify-center rounded-lg border outline-none select-none disabled:cursor-not-allowed",
+  INSTRUMENT_KEY,
+);
 
 export function DPad({
   label = "Jog",
@@ -174,14 +181,20 @@ export function DPad({
       tabIndex={-1}
       disabled={disabled}
       aria-label={`${axis} ${sign}${format(step)}`}
-      data-active={active === direction || undefined}
+      data-pressed={active === direction || undefined}
       className={cn(
         CELL,
         area,
-        "data-active:bg-primary data-active:text-primary-foreground data-active:border-primary",
+        "data-pressed:bg-primary data-pressed:text-primary-foreground data-pressed:border-primary",
       )}
       onPointerDown={(event: PointerEvent<HTMLButtonElement>) => {
-        if (event.button === 0) start(direction);
+        if (event.button !== 0) return;
+        // A touch stays captured by whatever it landed on, which hides the finger sliding off.
+        // Released, it leaves the arrow the way a mouse does and the repeat stops.
+        const target = event.target as Element;
+        if (target.hasPointerCapture(event.pointerId))
+          target.releasePointerCapture(event.pointerId);
+        start(direction);
       }}
       onPointerUp={stop}
       onPointerCancel={stop}
@@ -214,23 +227,15 @@ export function DPad({
             {label}
           </span>
           {description ? (
-            <span className="text-muted-foreground truncate text-xs">{description}</span>
+            <span className="text-muted-foreground text-xs text-pretty">{description}</span>
           ) : null}
         </div>
-        <span className="inline-flex shrink-0 items-center gap-1.5 text-xs" aria-live="polite">
-          <span
-            aria-hidden
-            className={cn(
-              "size-1.5 rounded-full",
-              pending
-                ? "bg-warning motion-safe:animate-pulse"
-                : error
-                  ? "bg-destructive"
-                  : "bg-muted-foreground/60",
-            )}
-          />
+        <InstrumentStatus
+          tone={disabled ? "unknown" : pending ? "pending" : error ? "error" : "idle"}
+          label={label}
+        >
           {status}
-        </span>
+        </InstrumentStatus>
       </div>
 
       <div className="@container">

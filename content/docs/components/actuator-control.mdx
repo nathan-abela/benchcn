@@ -85,18 +85,20 @@ Before the first acknowledgement `confirmed` is `null`. The control shows Unknow
 
 ## Theming
 
-Bezel and readouts use shadcn tokens. The LED uses `--success`, `--warning` and `--destructive`, and the hold bar uses `--primary` at low opacity. There is no `color` prop: an actuator's colour is semantic, not physical.
+Bezel and readouts use shadcn tokens. The LED uses `--success`, `--warning` and `--destructive`, and the hold bar uses `--primary`. There is no `color` prop: an actuator's colour is semantic, not physical.
 
 ## Accessibility
 
-The button is a `switch` whose `aria-checked` reflects the confirmed state (`mixed` while unknown) and `aria-busy` the pending state. The status chip is a polite live region, so screen readers hear "Waiting" and "Confirmed" without the LED.
+The button is a `switch` whose `aria-checked` reflects the confirmed state (`mixed` while unknown) and `aria-busy` the pending state. The status announces outcomes only, with the label in front, so screen readers hear "Water pump: Confirmed" or "Water pump: Error". Waiting is carried by `aria-busy` and is not announced.
 
 | Key                 | Result                                 |
 | ------------------- | -------------------------------------- |
 | Hold Space or Enter | Fills the bar, releasing early cancels |
 | Tab                 | Moves focus to the switch              |
 
-Under `prefers-reduced-motion` the bar jumps to full when the hold completes and the LED does not pulse.
+Sliding the pointer or a finger off the button cancels the hold. A finger that drifts while holding does not scroll the page.
+
+Under `prefers-reduced-motion` the bar jumps to full when the hold completes, the press does not ease and the LED does not pulse.
 
 ## Ask your agent
 

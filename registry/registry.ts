@@ -824,7 +824,6 @@ export const registry: RegistryItem[] = [
     files: [
       { path: "registry/benchcn/ui/actuator-control/actuator-control.tsx", type: "registry:ui" },
     ],
-    dependencies: ["motion"],
     registryDependencies: [`${ns}/tokens`, `${ns}/instrument`, `${ns}/actuator`],
     categories: ["controls"],
     docs: docsUrl("components/actuator-control"),

@@ -5,7 +5,7 @@ description: Hold-to-run button for a jog, horn or pump prime. It sends on at pr
 
 <ComponentPreview name="momentary-button" />
 
-Hold the button and the conveyor runs. Let go and it stops. Off is sent on release, and also when the pointer is cancelled, focus leaves, the window loses focus or the tab is hidden, so the page never leaves it on by itself. If the device still reports on after the release, the status turns red and says Still on.
+Hold the button and the conveyor runs. Let go and it stops. Off is sent on release, and also when the pointer slides off the button or is cancelled, focus leaves, the window loses focus or the tab is hidden, so the page never leaves it on by itself. If the device still reports on after the release, the status turns red and says Still on.
 
 ## Installation
 
@@ -63,7 +63,7 @@ Key repeat is ignored, so holding a key sends one on, not a stream.
 
 ## Accessibility
 
-The button exposes `aria-pressed` while held and says "Release to stop". The status is a polite live region, so screen readers hear On and Off as the device confirms them. The fill appears on pointer-down with no transition beyond a 100 ms colour change.
+The button exposes `aria-pressed` while held and says "Release to stop". The status announces On and Off as the device confirms them, with the label in front, and stays quiet while it waits. The button sinks and fills on pointer-down in 60 ms, and at once under `prefers-reduced-motion`. A finger that drifts while holding does not scroll the page.
 
 ## Ask your agent
 
