@@ -199,14 +199,18 @@ export function SevenSegment({
   const totalW = widths.reduce((a, b) => a + b, 0) + Math.max(0, cells.length - 1) * 6;
   const text =
     typeof value === "number" && decimals !== undefined ? value.toFixed(decimals) : String(value);
+  // Leaning about mid-height keeps the digits centred in the window. Leaning about the top edge
+  // pushes the whole row left of it.
+  const slant = `translate(0 ${MID}) skewX(-6) translate(0 ${-MID})`;
 
   return (
     <div
       data-slot="seven-segment"
       className={cn(
         "inline-flex max-w-full items-center",
+        // `dark` because the window is dark in both themes: `--primary` must take its bright value.
         bezel &&
-          "rounded-md bg-[oklch(0.13_0.004_80)] px-2.5 py-1.5 shadow-[inset_0_1px_3px_rgb(0_0_0/0.6)]",
+          "dark rounded-md bg-[oklch(0.13_0.004_80)] px-2.5 py-1.5 shadow-[inset_0_1px_3px_rgb(0_0_0/0.6)]",
         className,
       )}
       style={{ "--segment": segmentColor(color), ...style } as CSSProperties}
@@ -228,7 +232,7 @@ export function SevenSegment({
             return (
               <g
                 key={x0}
-                transform={`translate(${x0} 0) skewX(-6)`}
+                transform={`translate(${x0} 0) ${slant}`}
                 fill="var(--segment)"
                 opacity={colon ? 1 : offOpacity}
               >
@@ -250,7 +254,7 @@ export function SevenSegment({
             );
           }
           return (
-            <g key={x0} transform={`translate(${x0} 0) skewX(-6)`} fill="var(--segment)">
+            <g key={x0} transform={`translate(${x0} 0) ${slant}`} fill="var(--segment)">
               {SEGMENTS.map((segment, bit) => (
                 <polygon
                   key={segment.points}
