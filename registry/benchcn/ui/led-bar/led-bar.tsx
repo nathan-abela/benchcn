@@ -92,8 +92,9 @@ export function LedBar({
             className={cn(
               "rounded-[2px] transition-[background-color,box-shadow] duration-100",
               vertical ? "h-2 w-6" : "h-6 w-2 min-w-0 shrink",
+              // A 2 px halo stops short of the unlit segment next door.
               lit
-                ? "bg-[linear-gradient(to_bottom,color-mix(in_oklab,var(--led),white_30%),var(--led))] shadow-[0_0_6px_color-mix(in_oklab,var(--led),transparent_45%)]"
+                ? "bg-[linear-gradient(to_bottom,color-mix(in_oklab,var(--led),white_30%),var(--led))] shadow-[0_0_2px_color-mix(in_oklab,var(--led),transparent_45%)]"
                 : "bg-[color-mix(in_oklab,var(--led),oklch(0.2_0.005_260)_84%)]",
             )}
             style={

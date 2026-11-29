@@ -74,19 +74,26 @@ export function StatusLed({
       style={{ ...ledStyle, ...style }}
       {...props}
     >
+      {/* The dark lens is always there and the light sits on top of it, so a blink goes down to
+          the same unlit look as an LED that is off. */}
       <span
         aria-hidden
         className={cn(
-          "relative inline-block shrink-0 rounded-full transition-[background-color,box-shadow] duration-150",
+          "relative inline-block shrink-0 rounded-full bg-[color-mix(in_oklab,var(--led),black_72%)] shadow-[inset_0_1px_1px_rgb(0_0_0/0.5)]",
           SIZE[size],
-          on
-            ? cn(
-                "bg-[radial-gradient(circle_at_35%_35%,white_0,var(--led)_38%,color-mix(in_oklab,var(--led),black_25%)_100%)] shadow-[0_0_6px_1px_color-mix(in_oklab,var(--led),transparent_35%),inset_0_0_1px_rgb(255_255_255/0.6)]",
-                PATTERN_CLASS[pattern],
-              )
-            : "bg-[color-mix(in_oklab,var(--led),black_72%)] shadow-[inset_0_1px_1px_rgb(0_0_0/0.5)]",
         )}
-      />
+      >
+        {on ? (
+          <span
+            className={cn(
+              // Light only shows against something darker, so the halo is for dark surfaces. On a
+              // light one a hairline rim keeps a pale lamp from dissolving into the card.
+              "absolute inset-0 rounded-full bg-[radial-gradient(circle_at_35%_35%,white_0,var(--led)_38%,color-mix(in_oklab,var(--led),black_25%)_100%)] shadow-[inset_0_0_0_0.5px_rgb(0_0_0/0.25)] dark:shadow-[0_0_3px_color-mix(in_oklab,var(--led),transparent_35%)]",
+              PATTERN_CLASS[pattern],
+            )}
+          />
+        ) : null}
+      </span>
       {showLabel ? <span className="text-muted-foreground text-xs">{label}</span> : null}
       <span className="sr-only">
         {showLabel ? "" : label} {on ? (pattern === "steady" ? "on" : pattern) : "off"}
