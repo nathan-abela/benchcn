@@ -94,7 +94,7 @@ export function SourcePanel({
 }
 
 const ROW =
-  "hover:bg-accent focus-visible:ring-ring/50 flex h-8 w-full min-w-0 items-center gap-2 rounded-md px-2 text-left text-sm transition-colors duration-150 outline-none focus-visible:ring-[3px]";
+  "press hover:bg-accent focus-visible:ring-ring/50 flex h-8 w-full min-w-0 items-center gap-2 rounded-md px-2 text-left text-sm outline-none focus-visible:ring-[3px]";
 
 /** The cards on the canvas in order: another way to select one, and to move it from the keyboard. */
 export function Layers({
@@ -149,12 +149,7 @@ export function Palette({ onAdd }: { onAdd: (type: WidgetType) => void }): React
         <Section key={group} title={group === "Source" ? "Connection" : group}>
           <div className="-mx-2 flex flex-col">
             {CATALOG_ORDER.filter((type) => CATALOG[type].group === group).map((type) => (
-              <button
-                key={type}
-                type="button"
-                onClick={() => onAdd(type)}
-                className={cn(ROW, "active:scale-[0.99]")}
-              >
+              <button key={type} type="button" onClick={() => onAdd(type)} className={ROW}>
                 {CATALOG[type].title}
               </button>
             ))}

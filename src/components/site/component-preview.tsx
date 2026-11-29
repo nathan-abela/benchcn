@@ -45,7 +45,7 @@ export function ComponentPreview({ name, className }: ComponentPreviewProps): Re
               aria-controls={`${id}-panel`}
               onClick={() => setView(item)}
               className={cn(
-                "focus-visible:ring-ring/50 rounded-md px-3 py-1 text-sm transition-[color,background-color,transform] duration-150 ease-out outline-none focus-visible:ring-[3px] active:scale-[0.97]",
+                "press focus-visible:ring-ring/50 rounded-md px-3 py-1 text-sm outline-none focus-visible:ring-[3px]",
                 view === item
                   ? "bg-background text-foreground"
                   : "text-muted-foreground hover:text-foreground",
