@@ -9,7 +9,7 @@ import {
   type RobotState,
   stepRobot,
 } from "./mock-device";
-import { isAck, isHello, isSample, setCommand, type WireMessage } from "./wire";
+import { isAck, isHello, isLog, isSample, setCommand, type WireMessage } from "./wire";
 
 function fakeClock(start = 1_700_000_000_000) {
   let t = start;
@@ -100,6 +100,32 @@ describe("createMockDevice", () => {
 
       // #then
       expect(dev.readings().temp).toMatchObject({ ch: "temp", u: "°C" });
+    });
+
+    it("should log its boot line once however often the link comes back", () => {
+      // #given a device that was started and stopped, as a strict-mode remount or a dropped link does
+      const { dev, messages } = device();
+      dev.start();
+      dev.stop();
+
+      // #when
+      dev.start();
+
+      // #then
+      expect(messages.filter(isLog).filter((m) => m.log.startsWith("boot"))).toHaveLength(1);
+    });
+
+    it("should say hello again each time the link comes back", () => {
+      // #given
+      const { dev, messages } = device();
+      dev.start();
+      dev.stop();
+
+      // #when
+      dev.start();
+
+      // #then
+      expect(messages.filter(isHello)).toHaveLength(2);
     });
   });
 

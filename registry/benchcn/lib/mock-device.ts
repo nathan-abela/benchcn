@@ -337,6 +337,7 @@ export function createMockDevice(options: MockDeviceOptions = {}): MockDevice {
   );
   let timer: unknown = null;
   let running = false;
+  let booted = false;
   let lastSoilUpdate = now();
 
   const emit = (message: WireMessage) => {
@@ -521,7 +522,10 @@ export function createMockDevice(options: MockDeviceOptions = {}): MockDevice {
       running = true;
       lastSoilUpdate = now();
       emit({ hello: WIRE_VERSION, dev: "benchcn-mock", chs: channels, t: seconds() });
-      emit({ log: "boot: benchcn mock device", lvl: "info", t: seconds() });
+      // A device boots once. Starting again is the link coming back, which is also what React
+      // strict mode does to every effect, so only the hello repeats.
+      if (!booted) emit({ log: "boot: benchcn mock device", lvl: "info", t: seconds() });
+      booted = true;
       tick();
     },
     stop() {
