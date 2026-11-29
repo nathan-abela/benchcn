@@ -12,7 +12,7 @@ import { siteConfig } from "../../../config/site";
 const TEXT_LINK =
   "text-foreground/75 hover:text-foreground rounded-md px-2.5 py-1.5 text-sm font-medium transition-colors";
 const ICON_BUTTON =
-  "text-foreground/75 hover:text-foreground hover:bg-accent focus-visible:ring-ring/50 inline-flex size-9 items-center justify-center rounded-lg transition-[color,background-color,transform] duration-150 ease-out outline-none focus-visible:ring-[3px] active:scale-95";
+  "press text-foreground/75 hover:text-foreground hover:bg-accent focus-visible:ring-ring/50 inline-flex size-9 items-center justify-center rounded-lg outline-none focus-visible:ring-[3px]";
 
 export type SiteNavProps = {
   className?: string;

@@ -75,7 +75,9 @@ export function ScenarioTabs(): ReactElement {
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <div role="tablist" aria-label="Scenarios" className="flex flex-wrap gap-1">
+        {/* The list is the stacking context, not each tab, so the pill slides under every label
+            whichever way it travels. */}
+        <div role="tablist" aria-label="Scenarios" className="isolate flex flex-wrap gap-1">
           {SCENARIOS.map((s) => (
             <button
               key={s.id}
@@ -84,7 +86,7 @@ export function ScenarioTabs(): ReactElement {
               aria-selected={active === s.id}
               onClick={() => setActive(s.id)}
               className={cn(
-                "focus-visible:ring-ring/50 relative isolate rounded-full px-3 py-1.5 text-sm transition-[color,transform] duration-150 ease-out outline-none focus-visible:ring-[3px] active:scale-[0.97]",
+                "press focus-visible:ring-ring/50 relative rounded-full px-3 py-1.5 text-sm outline-none focus-visible:ring-[3px]",
                 active === s.id
                   ? "text-primary-foreground"
                   : "text-muted-foreground hover:text-foreground hover:bg-accent",

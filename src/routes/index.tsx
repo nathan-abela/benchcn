@@ -76,13 +76,13 @@ function Home(): ReactElement {
               <Link
                 to="/docs/$"
                 params={{ _splat: "" }}
-                className="bg-primary text-primary-foreground inline-flex h-10 items-center rounded-lg px-5 text-sm font-medium transition-transform duration-150 ease-out active:scale-[0.97]"
+                className="press bg-primary text-primary-foreground inline-flex h-10 items-center rounded-lg px-5 text-sm font-medium"
               >
                 Read the docs
               </Link>
               <a
                 href={siteConfig.repo.url}
-                className="bg-card hover:bg-accent inline-flex h-10 items-center rounded-lg border px-5 text-sm font-medium transition-transform duration-150 ease-out active:scale-[0.97]"
+                className="press bg-card hover:bg-accent inline-flex h-10 items-center rounded-lg border px-5 text-sm font-medium"
               >
                 GitHub
               </a>

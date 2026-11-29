@@ -12,7 +12,7 @@ import { SignalStrength } from "@/registry/benchcn/ui/signal-strength/signal-str
 import { StatusLed } from "@/registry/benchcn/ui/status-led/status-led";
 
 const BUTTON =
-  "inline-flex h-10 items-center rounded-lg px-5 text-sm font-medium transition-transform duration-150 ease-out select-none active:scale-[0.97]";
+  "press inline-flex h-10 items-center rounded-lg px-5 text-sm font-medium select-none";
 
 export function NotFound(): ReactElement {
   return (
