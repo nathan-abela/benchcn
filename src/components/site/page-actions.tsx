@@ -72,7 +72,7 @@ export function PageActions({ markdownUrl, githubUrl }: PageActionsProps): React
         </Menu.Trigger>
         <Menu.Portal>
           <Menu.Positioner align="start" sideOffset={6}>
-            <Menu.Popup className="bg-popover text-popover-foreground min-w-44 origin-(--transform-origin) rounded-lg border p-1 shadow-md transition-[opacity,scale] duration-150 ease-out outline-none data-ending-style:scale-[0.97] data-ending-style:opacity-0 data-starting-style:scale-[0.97] data-starting-style:opacity-0">
+            <Menu.Popup className="bg-popover text-popover-foreground min-w-44 origin-(--transform-origin) rounded-lg border p-1 shadow-md transition-[opacity,scale] duration-150 ease-out outline-none data-ending-style:scale-[0.97] data-ending-style:opacity-0 data-starting-style:scale-[0.97] data-starting-style:opacity-0 motion-reduce:transition-none">
               {items.map((item) => (
                 <Menu.LinkItem
                   key={item.label}
