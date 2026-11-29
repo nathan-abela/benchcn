@@ -15,7 +15,12 @@ import {
 
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { INSTRUMENT_FRAME, InstrumentLabel } from "@/registry/benchcn/lib/instrument";
+import {
+  INSTRUMENT_FRAME,
+  InstrumentLabel,
+  InstrumentStatus,
+  type InstrumentStatusTone,
+} from "@/registry/benchcn/lib/instrument";
 
 export type EmergencyStopStatus =
   | "unknown"
@@ -61,14 +66,17 @@ const STATUS_TEXT: Record<EmergencyStopStatus, string> = {
   unconfirmed: "Not confirmed",
 };
 
-const STATUS_TONE: Record<EmergencyStopStatus, string> = {
-  unknown: "text-muted-foreground",
-  clear: "text-muted-foreground",
-  stopping: "text-destructive",
-  engaged: "text-destructive",
-  resetting: "text-warning",
-  unconfirmed: "text-destructive",
+const STATUS_TONE: Record<EmergencyStopStatus, InstrumentStatusTone> = {
+  unknown: "unknown",
+  clear: "idle",
+  stopping: "pending",
+  engaged: "error",
+  resetting: "pending",
+  unconfirmed: "error",
 };
+
+/** A confirming press sooner than this after the arming one is the same double tap. */
+const CONFIRM_GUARD_MS = 400;
 
 export function EmergencyStop({
   label = "Emergency stop",
@@ -116,10 +124,14 @@ export function EmergencyStop({
     if (!event.repeat) engage();
   };
   const reset = () => {
-    if (!armed) {
-      setArmedUntil(Date.now() + resetWindowMs);
+    const now = Date.now();
+    if (armedUntil === null) {
+      setArmedUntil(now + resetWindowMs);
       return;
     }
+    // Asking twice only helps if the second press is a second decision, not a double tap.
+    const armedAt = armedUntil - resetWindowMs;
+    if (now - armedAt < CONFIRM_GUARD_MS) return;
     setArmedUntil(null);
     onCommand(false);
   };
@@ -135,19 +147,13 @@ export function EmergencyStop({
         <div className="flex min-w-0 flex-col gap-1">
           <span className="truncate text-sm font-medium">{label}</span>
           {description ? (
-            <span className="text-muted-foreground truncate text-xs">{description}</span>
+            <span className="text-muted-foreground text-xs text-pretty">{description}</span>
           ) : null}
         </div>
-        <span
-          className={cn(
-            "shrink-0 text-xs font-medium",
-            STATUS_TONE[status],
-            pending && "motion-safe:animate-pulse",
-          )}
-          aria-live="assertive"
-        >
+        {/* Every state of a stop is worth interrupting for, the passing ones included. */}
+        <InstrumentStatus tone={STATUS_TONE[status]} label={label} live="assertive" announce>
           {STATUS_TEXT[status]}
-        </span>
+        </InstrumentStatus>
       </div>
 
       <div className="flex flex-1 items-center justify-center py-2">
@@ -163,9 +169,9 @@ export function EmergencyStop({
             onKeyDown={onKeyDown}
             onContextMenu={(event) => event.preventDefault()}
             className={cn(
-              "focus-visible:ring-ring/60 flex size-28 touch-manipulation items-center justify-center rounded-full bg-[oklch(0.56_0.22_27)] text-sm font-semibold tracking-wide text-white outline-none select-none focus-visible:ring-4",
+              "focus-visible:ring-ring/50 flex size-28 touch-manipulation items-center justify-center rounded-full bg-[oklch(0.56_0.22_27)] text-sm font-semibold tracking-wide text-white outline-none select-none focus-visible:ring-[3px]",
               "shadow-[inset_0_0_0_3px_oklch(0.44_0.18_27),inset_0_0_14px_rgb(255_255_255/0.18),0_0_12px_rgb(0_0_0/0.35)]",
-              "motion-safe:transition-[transform,box-shadow,background-color] motion-safe:duration-100",
+              "motion-safe:transition-[scale,box-shadow,background-color] motion-safe:duration-100",
               latched &&
                 "scale-[0.93] bg-[oklch(0.5_0.2_27)] shadow-[inset_0_0_0_3px_oklch(0.4_0.17_27),inset_0_0_18px_rgb(0_0_0/0.45)]",
               held && "cursor-default",
@@ -178,7 +184,7 @@ export function EmergencyStop({
 
       <div className="flex items-center justify-between gap-3">
         <InstrumentLabel className="tabular-nums">
-          {error ? error : latency === null ? "--" : `Ack ${Math.round(latency)} ms`}
+          {error ? error : `Ack ${latency === null ? "--" : `${Math.round(latency)} ms`}`}
         </InstrumentLabel>
         <Button
           variant={armed ? "destructive" : "outline"}

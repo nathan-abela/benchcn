@@ -58,7 +58,7 @@ The firmware declares the setpoint in its hello with `"kind": "setpoint"` and ac
 
 ### Always confirm
 
-`confirm` turns Apply into a two-press action for every change, for outputs where any change matters.
+`confirm` turns Apply into a two-press action for every change, for outputs where any change matters. The second press has to come at least 400 ms after the first, so a double tap cannot confirm what it has only just asked for.
 
 ```tsx
 <SetpointInput label="Motor speed" unit="rpm" min={0} max={3000} step={50} confirm {...motor} />
@@ -66,7 +66,7 @@ The firmware declares the setpoint in its hello with `"kind": "setpoint"` and ac
 
 ### No measured value
 
-Leave out `value` and the readouts drop to setpoint, commanded and latency.
+Leave out `value` and the readouts drop to commanded, confirmed and latency.
 
 ## Keyboard
 
@@ -83,7 +83,7 @@ The frame, field and readouts use shadcn tokens. The status dot uses `--success`
 
 ## Accessibility
 
-The field is a `spinbutton` with its range and current value exposed. Validation text is linked with `aria-describedby` and marks the field invalid. The status is a polite live region, so screen readers hear Waiting and Confirmed. The step buttons are left out of the tab order because the arrow keys do the same.
+The field is a `spinbutton` with its range and current value exposed. Validation text is linked with `aria-describedby` and marks the field invalid. The status announces outcomes only, with the label in front, so screen readers hear "Heater setpoint: Confirmed". The step buttons are left out of the tab order because the arrow keys do the same.
 
 Under `prefers-reduced-motion` the waiting dot does not pulse.
 
