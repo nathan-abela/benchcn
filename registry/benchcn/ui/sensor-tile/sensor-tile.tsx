@@ -96,7 +96,6 @@ function useNow(interval: number, enabled: boolean): number {
 }
 
 function formatAge(ms: number): string {
-  if (ms < 2000) return "now";
   if (ms < 60_000) return `${Math.round(ms / 1000)} s ago`;
   if (ms < 3_600_000) return `${Math.round(ms / 60_000)} min ago`;
   return `${Math.round(ms / 3_600_000)} h ago`;
@@ -170,6 +169,8 @@ export function SensorTile({
   const max = thresholds?.max ?? thresholds?.high ?? thresholds?.warnAbove;
   const showBar = min !== undefined && max !== undefined && max > min;
   const fraction = (v: number) => Math.min(1, Math.max(0, (v - min!) / (max! - min!)));
+  // A fresh reading needs no caption. Only a late one says how late.
+  const late = age !== null && age >= 2000 ? formatAge(age) : null;
 
   return (
     <div
@@ -224,7 +225,7 @@ export function SensorTile({
             <span
               aria-hidden
               className={cn(
-                "absolute inset-y-0 w-0.5 -translate-x-1/2 rounded-full transition-[left] duration-300",
+                "absolute inset-y-0 w-0.5 -translate-x-1/2 rounded-full transition-[left] duration-300 motion-reduce:transition-none",
                 STATE_BAR[state],
               )}
               style={{ left: `${fraction(value) * 100}%` }}
@@ -233,12 +234,14 @@ export function SensorTile({
         </div>
       ) : null}
 
-      <div className="flex items-center justify-between">
-        <InstrumentLabel>
-          {showBar ? `${min} – ${max}${unit ? ` ${unit}` : ""}` : ""}
-        </InstrumentLabel>
-        {age !== null ? <InstrumentLabel>{formatAge(age)}</InstrumentLabel> : null}
-      </div>
+      {showBar || late ? (
+        <div className="flex items-center justify-between">
+          <InstrumentLabel>
+            {showBar ? `${min} to ${max}${unit ? ` ${unit}` : ""}` : ""}
+          </InstrumentLabel>
+          {late ? <InstrumentLabel>{late}</InstrumentLabel> : null}
+        </div>
+      ) : null}
       {children}
     </div>
   );
