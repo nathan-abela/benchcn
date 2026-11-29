@@ -119,7 +119,7 @@ function Panel({
       onCommand={(next) => command(ch.drive, next)}
     />
   );
-  const pad = <Joystick onChange={onDrive} disabled={!canDrive} />;
+  const pad = <Joystick label="Teleop" onChange={onDrive} disabled={!canDrive} />;
 
   return (
     <section
