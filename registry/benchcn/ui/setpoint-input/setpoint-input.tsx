@@ -14,7 +14,12 @@ import {
 
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { INSTRUMENT_FRAME, InstrumentLabel } from "@/registry/benchcn/lib/instrument";
+import {
+  INSTRUMENT_FRAME,
+  InstrumentReadback,
+  InstrumentReadbacks,
+  InstrumentStatus,
+} from "@/registry/benchcn/lib/instrument";
 
 export type SetpointStatus = "unknown" | "idle" | "pending" | "confirmed" | "mismatch" | "error";
 
@@ -83,14 +88,11 @@ const STATUS_TEXT: Record<SetpointStatus, string> = {
   error: "Error",
 };
 
-const STATUS_DOT: Record<SetpointStatus, string> = {
-  unknown: "bg-muted-foreground/40",
-  idle: "bg-muted-foreground/60",
-  pending: "bg-warning motion-safe:animate-pulse",
-  confirmed: "bg-success",
-  mismatch: "bg-warning",
-  error: "bg-destructive",
-};
+/** A confirming press sooner than this after the arming one is the same double tap. */
+const CONFIRM_GUARD_MS = 400;
+
+const STEP_KEY =
+  "text-muted-foreground hover:text-foreground active:bg-muted active:text-foreground h-full touch-manipulation px-3.5 text-lg select-none disabled:pointer-events-none";
 
 function decimalsOf(step: number): number {
   const text = String(step);
@@ -126,7 +128,8 @@ export function SetpointInput({
 
   // `draft` is null while the field simply follows the device.
   const [draft, setDraft] = useState<string | null>(null);
-  const [armed, setArmed] = useState(false);
+  const [armedAt, setArmedAt] = useState<number | null>(null);
+  const armed = armedAt !== null;
   const current = commanded ?? confirmed;
   const text = draft ?? (current === null ? "" : format(current));
   const { value: parsed, problem } = validateSetpoint(text, min, max, unit);
@@ -141,7 +144,7 @@ export function SetpointInput({
 
   const edit = (next: string) => {
     setDraft(next);
-    setArmed(false);
+    setArmedAt(null);
   };
   const nudge = (direction: 1 | -1, big: boolean) => {
     const base = parsed ?? current ?? min;
@@ -150,14 +153,16 @@ export function SetpointInput({
   };
   const revert = () => {
     setDraft(null);
-    setArmed(false);
+    setArmedAt(null);
   };
   const apply = () => {
     if (locked || !dirty || problem !== null || parsed === null) return;
-    if (needsConfirm && !armed) {
-      setArmed(true);
+    if (needsConfirm && armedAt === null) {
+      setArmedAt(Date.now());
       return;
     }
+    // Asking twice only helps if the second press is a second decision, not a double tap.
+    if (armedAt !== null && Date.now() - armedAt < CONFIRM_GUARD_MS) return;
     onCommand(parsed);
     revert();
   };
@@ -196,20 +201,19 @@ export function SetpointInput({
             {label}
           </label>
           {description ? (
-            <span className="text-muted-foreground truncate text-xs">{description}</span>
+            <span className="text-muted-foreground text-xs text-pretty">{description}</span>
           ) : null}
         </div>
-        <span className="inline-flex shrink-0 items-center gap-1.5 text-xs" aria-live="polite">
-          <span aria-hidden className={cn("size-1.5 rounded-full", STATUS_DOT[status])} />
+        <InstrumentStatus tone={status} label={label}>
           {STATUS_TEXT[status]}
-        </span>
+        </InstrumentStatus>
       </div>
 
       <div className="@container flex flex-col gap-1.5">
         <div className="flex flex-col gap-2 @[19rem]:flex-row @[19rem]:items-stretch">
           <div
             className={cn(
-              "bg-background focus-within:ring-ring/50 flex h-12 min-w-0 flex-1 items-center rounded-lg border focus-within:ring-[3px]",
+              "bg-background focus-within:ring-ring/50 flex h-12 min-w-0 flex-1 items-center overflow-hidden rounded-lg border focus-within:ring-[3px]",
               problem !== null && draft !== null && "border-destructive",
               locked && "opacity-60",
             )}
@@ -219,7 +223,7 @@ export function SetpointInput({
               tabIndex={-1}
               aria-label="Decrease"
               disabled={locked}
-              className="text-muted-foreground hover:text-foreground h-full touch-manipulation px-3.5 text-lg select-none disabled:pointer-events-none"
+              className={STEP_KEY}
               onClick={() => nudge(-1, false)}
             >
               −
@@ -257,7 +261,7 @@ export function SetpointInput({
               tabIndex={-1}
               aria-label="Increase"
               disabled={locked}
-              className="text-muted-foreground hover:text-foreground h-full touch-manipulation px-3.5 text-lg select-none disabled:pointer-events-none"
+              className={STEP_KEY}
               onClick={() => nudge(1, false)}
             >
               +
@@ -290,40 +294,28 @@ export function SetpointInput({
         </p>
       </div>
 
-      <div className="@container">
-        <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-sm font-medium tabular-nums @min-[360px]:grid-cols-4">
-          <div className="flex flex-col gap-1">
-            <dt>
-              <InstrumentLabel>Setpoint</InstrumentLabel>
-            </dt>
-            <dd className={confirmedTone}>
-              {confirmed === null ? "--" : `${format(confirmed)}${unit ? ` ${unit}` : ""}`}
-            </dd>
-          </div>
-          <div className="flex flex-col gap-1">
-            <dt>
-              <InstrumentLabel>Commanded</InstrumentLabel>
-            </dt>
-            <dd>{commanded === null ? "--" : `${format(commanded)}${unit ? ` ${unit}` : ""}`}</dd>
-          </div>
-          {value !== undefined ? (
-            <div className="flex flex-col gap-1">
-              <dt>
-                <InstrumentLabel>Measured</InstrumentLabel>
-              </dt>
-              <dd>{value === null ? "--" : `${format(value)}${unit ? ` ${unit}` : ""}`}</dd>
-            </div>
-          ) : null}
-          <div className="flex flex-col gap-1">
-            <dt>
-              <InstrumentLabel>{error ? "Error" : "Latency"}</InstrumentLabel>
-            </dt>
-            <dd className={cn(error && "text-destructive")}>
-              {error ? error : latency === null ? "--" : `${Math.round(latency)} ms`}
-            </dd>
-          </div>
-        </dl>
-      </div>
+      {/* Four readbacks sit two by two, so the fourth never sits alone under three. */}
+      <InstrumentReadbacks
+        className={cn(value !== undefined && "grid-cols-2 @min-[360px]:grid-cols-4")}
+      >
+        <InstrumentReadback label="Commanded">
+          {commanded === null ? "--" : `${format(commanded)}${unit ? ` ${unit}` : ""}`}
+        </InstrumentReadback>
+        <InstrumentReadback label="Confirmed" className={confirmedTone}>
+          {confirmed === null ? "--" : `${format(confirmed)}${unit ? ` ${unit}` : ""}`}
+        </InstrumentReadback>
+        {value !== undefined ? (
+          <InstrumentReadback label="Measured">
+            {value === null ? "--" : `${format(value)}${unit ? ` ${unit}` : ""}`}
+          </InstrumentReadback>
+        ) : null}
+        <InstrumentReadback
+          label={error ? "Error" : "Latency"}
+          className={cn(error && "text-destructive")}
+        >
+          {error ? error : latency === null ? "--" : `${Math.round(latency)} ms`}
+        </InstrumentReadback>
+      </InstrumentReadbacks>
       {children}
     </div>
   );

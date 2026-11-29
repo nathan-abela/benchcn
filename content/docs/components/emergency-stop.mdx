@@ -5,7 +5,7 @@ description: Software stop that engages on the first touch, latches, reports Sto
 
 <ComponentPreview name="emergency-stop" />
 
-Press STOP and it engages at once, on the press itself, not on release. The status says Stopping until the device acknowledges, then Stopped. Reset arms on the first press and only goes out on the second, within three seconds. The mock device drops about one command in twenty-five, so now and then the stop times out and shows Not confirmed: press again and it goes through.
+Press STOP and it engages at once, on the press itself, not on release. The status says Stopping until the device acknowledges, then Stopped. Reset arms on the first press and only goes out on the second, within three seconds. A double tap is not a second press: it has to come at least 400 ms after the first. The mock device drops about one command in twenty-five, so now and then the stop times out and shows Not confirmed: press again and it goes through.
 
 ## A software stop is not a safety function
 
@@ -60,9 +60,9 @@ The button is red on a yellow ring in every theme, like the physical part. The f
 
 ## Accessibility
 
-STOP is a button with `aria-pressed` reflecting the latch and `aria-disabled` once the stop is confirmed. Space and Enter engage it on key down. The status is an assertive live region, so screen readers hear Stopped or Not confirmed at once. Reset is an ordinary button whose label changes to Confirm reset while armed.
+STOP is a button with `aria-pressed` reflecting the latch and `aria-disabled` once the stop is confirmed. Space and Enter engage it on key down. The status is an assertive live region with the label in front, so screen readers hear "Emergency stop: Stopped" or "Emergency stop: Not confirmed" at once. Reset is an ordinary button whose label changes to Confirm reset while armed.
 
-Under `prefers-reduced-motion` the status word does not pulse while a stop or reset is waiting for its ack.
+Under `prefers-reduced-motion` the status dot does not pulse while a stop or reset is waiting for its ack.
 
 ## Ask your agent
 
