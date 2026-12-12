@@ -31,7 +31,7 @@ Oscilloscope, logic analyzer, strip chart, meter, seven-segment, LCD and OLED di
 - **Readouts:** sensor tile, range bar, meter readout with hold and min/max/avg, battery indicator, signal strength, connection status, alarm list with acknowledgement and shelving, odometry plot.
 - **Controls:** actuator control, setpoint input, rotary encoder, PWM slider, momentary button and d-pad, all tracking commanded vs. confirmed through the device's acknowledgements, plus an emergency stop with a two-step reset and a joystick for touch, keys or a gamepad.
 - **Displays:** status LED, seven-segment display, character LCD, OLED display, LED matrix, LED bar.
-- **Signals:** oscilloscope with cursors, logic analyzer with I²C, SPI, UART and Modbus RTU decode, strip chart with CSV export.
+- **Signals:** oscilloscope with cursors, FFT spectrum analyzer with THD, SNR and SINAD, logic analyzer with I²C, SPI, UART and Modbus RTU decode, strip chart with CSV export.
 - **Comms:** serial console.
 - **Board and docs:** pinout header with four boards, wiring table, bitfield diagram, timing diagram.
 - **Blocks:** power bench, robot, plant monitor and weather station, each with an 800×480 kiosk layout.

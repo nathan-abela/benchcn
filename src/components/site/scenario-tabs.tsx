@@ -47,7 +47,7 @@ const SCENARIOS = [
     label: "Weather station",
     blurb: "Climate tiles, dew point and pressure trend.",
   },
-  { id: "signals", label: "Signals", blurb: "A triggered scope, a decoded bus and a slow trend." },
+  { id: "signals", label: "Signals", blurb: "A triggered scope, its spectrum and a decoded bus." },
   {
     id: "robot",
     label: "Robot",
@@ -62,7 +62,7 @@ const PLACEHOLDERS: Record<ScenarioId, PlaceholderHeights> = {
   power: { base: 1648, sm: 1422, md: 1178, lg: 1122, xl: 916 },
   plant: { base: 1106, sm: 831, lg: 566 },
   weather: { base: 896, sm: 931, md: 483 },
-  signals: { base: 1228, sm: 1354, md: 1391, lg: 673, xl: 735 },
+  signals: { base: 1314, sm: 1364, md: 1413, lg: 652, xl: 735 },
   robot: { base: 1895, sm: 2116, md: 1333, lg: 1461, xl: 943 },
   datasheet: { base: 2333, sm: 2057, lg: 1461 },
 };

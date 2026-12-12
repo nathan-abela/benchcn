@@ -361,6 +361,23 @@ export const registry: RegistryItem[] = [
     docs: docsUrl("components/oscilloscope"),
   },
   {
+    name: "spectrum-analyzer",
+    type: "registry:ui",
+    title: "Spectrum analyzer",
+    description:
+      "Working FFT spectrum analyzer for sampled waveforms: Hann, Blackman-Harris and flat top windows, power averaging and max hold, a linear or log frequency axis, a peak or manual marker, a peak table, and live THD, SNR and SINAD measurements.",
+    files: [
+      {
+        path: "registry/benchcn/ui/spectrum-analyzer/spectrum-analyzer.tsx",
+        type: "registry:ui",
+      },
+      { path: "registry/benchcn/lib/spectrum-math.ts", type: "registry:lib" },
+    ],
+    registryDependencies: [`${ns}/tokens`, `${ns}/instrument`, `${ns}/units`, `${ns}/use-canvas`],
+    categories: ["signals"],
+    docs: docsUrl("components/spectrum-analyzer"),
+  },
+  {
     name: "logic-analyzer",
     type: "registry:ui",
     title: "Logic analyzer",

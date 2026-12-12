@@ -1,0 +1,194 @@
+---
+title: Spectrum analyzer
+description: Working FFT spectrum analyzer for sampled waveforms with windows, power averaging, max hold, a peak or manual marker, a peak table, and live THD, SNR and SINAD.
+---
+
+<ComponentPreview name="spectrum-analyzer" />
+
+The square wave shows its odd harmonics, numbered on the screen and listed against the fundamental. Switch to the sine and the distortion falls to what the noise allows. Drag on the screen to read any frequency. The marker sits on the highest peak until you move it, and Shift with an arrow key steps it from peak to peak.
+
+## Installation
+
+<InstallTabs item="spectrum-analyzer" />
+
+## Usage
+
+The analyzer transforms the newest `fftSize` samples of whatever you hand it. Pass `data` as a function and it pulls fresh samples on every frame without re-rendering React.
+
+```tsx
+import { createMockDevice } from "@/lib/mock-device";
+import { SpectrumAnalyzer } from "@/components/ui/spectrum-analyzer";
+
+const device = createMockDevice();
+const sampleRate = 50_000;
+const n = 4096;
+
+export function Spectrum() {
+  return (
+    <SpectrumAnalyzer
+      channels={[
+        {
+          id: "ch2",
+          data: () => device.waveform("ch2", Date.now() - (n / sampleRate) * 1000, n, sampleRate),
+          sampleRate,
+        },
+      ]}
+      fftSize={n}
+      reference={10}
+      marker="peak"
+    />
+  );
+}
+```
+
+With real hardware, keep a ring buffer per channel and feed it `block` messages from a source:
+
+```tsx
+import { useRingBuffer } from "@/hooks/use-ring-buffer";
+import { useWebSocketSource } from "@/hooks/use-websocket-source";
+
+const source = useWebSocketSource("ws://scope.local/ws");
+const ch1 = useRingBuffer(source, "ch1", { capacity: 65_536 });
+
+<SpectrumAnalyzer
+  channels={[{ id: "ch1", data: () => ch1.tail(4096).values, sampleRate: ch1.sampleRate }]}
+/>;
+```
+
+The status reads Waiting until a channel holds `fftSize` samples.
+
+## Anatomy
+
+```tsx
+import { Spectrum } from "@/components/ui/spectrum-analyzer";
+
+<Spectrum.Root channels={channels} window="blackman-harris" marker="peak" peaks={5}>
+  <Spectrum.Status />
+  <Spectrum.Screen />
+  <Spectrum.Readout />
+  <Spectrum.Measurements items={["frequency", "thd"]} />
+  <Spectrum.Marker />
+  <Spectrum.Peaks />
+</Spectrum.Root>;
+```
+
+`SpectrumAnalyzer` is `Spectrum.Root` with the bezel, a header, the screen, the readout, the measurements, the marker readout and the peak table. Use the parts when the analyzer sits inside your own panel.
+
+## Props
+
+<PropsTable of="spectrum-analyzer" />
+
+### SpectrumChannel
+
+<PropsTable of="spectrum-analyzer-channel" />
+
+## How levels are read
+
+Levels are RMS, in decibels relative to 1 of the channel's unit. A sine of 1 V RMS reads 0 dBV, and a sine of 1 V amplitude reads -3.0 dBV.
+
+RBW in the readout is the resolution bandwidth: the width of one bin, `sampleRate / fftSize`, times the noise bandwidth of the window. Doubling `fftSize` halves it, which lowers the noise floor by 3 dB and leaves tones where they were.
+
+The measurements take the strongest bin as the fundamental, as long as it stands 12 dB above the average noise. Its power is summed over every bin the tone spreads into, so the level does not depend on where the tone falls between two bins. THD is the root sum of squares of harmonics 2 to `harmonics` over the fundamental, counting only those below half the sample rate. SNR compares the fundamental with everything that is not DC, the fundamental or a counted harmonic, and SINAD adds those harmonics back in. Harmonics past `harmonics` therefore count as noise, so raise it for a signal that is meant to be rich in them, as the demo does for its square wave.
+
+## Examples
+
+### Choosing a window
+
+| Window            | Noise bandwidth | Use it for                                                                    |
+| ----------------- | --------------- | ----------------------------------------------------------------------------- |
+| `hann`            | 1.50 bins       | General use.                                                                  |
+| `hamming`         | 1.36 bins       | Two tones close together and similar in level.                                |
+| `blackman-harris` | 2.00 bins       | Small tones beside large ones. Leakage stays more than 90 dB down.            |
+| `flat-top`        | 3.77 bins       | Reading a level off the screen. A tone between two bins reads within 0.02 dB. |
+| `rectangular`     | 1.00 bins       | Signals that repeat exactly within the capture.                               |
+
+```tsx
+<SpectrumAnalyzer channels={channels} window="blackman-harris" />
+```
+
+Past roughly 60 dB of signal to noise, a tone between two bins starts to be limited by its own leakage through a Hann window. Use `blackman-harris` there.
+
+### Log axis for audio
+
+```tsx
+<SpectrumAnalyzer
+  channels={channels}
+  frequencyScale="log"
+  minFrequency={20}
+  maxFrequency={20_000}
+/>
+```
+
+### Averaging and max hold
+
+`averages` smooths the noise floor into a line by averaging power over that many sweeps, which is what makes a small tone stand out of the noise. `maxHold` adds a fainter trace that keeps the highest level each bin has reached, for catching a signal that comes and goes.
+
+```tsx
+<SpectrumAnalyzer channels={channels} averages={16} maxHold />
+```
+
+### Marker and peak table
+
+`marker="peak"` follows the highest peak. `marker="manual"` starts there too, then stays where you put it and reads the level at that frequency, with the distance to the carrier in dBc. `peaks` numbers that many of the strongest peaks on the screen and lists them in order of frequency.
+
+```tsx
+<SpectrumAnalyzer channels={channels} marker="manual" peaks={5} />
+```
+
+### Before and after a filter
+
+Two channels share the screen. `source` picks the one the marker, the peaks and the measurements read.
+
+```tsx
+<SpectrumAnalyzer
+  channels={[
+    { id: "in", label: "In", data: input, sampleRate },
+    { id: "out", label: "Out", data: output, sampleRate },
+  ]}
+  source="out"
+/>
+```
+
+### The maths on its own
+
+The FFT and the measurements have no DOM in them, so they also run in a worker or a test.
+
+```ts
+import { createSpectrumProcessor, measureSpectrum } from "@/lib/spectrum-math";
+
+const processor = createSpectrumProcessor(4096, "blackman-harris");
+processor.process(samples);
+const { frequency, thd, snr } = measureSpectrum(processor.power, {
+  sampleRate: 48_000,
+  size: 4096,
+  window: "blackman-harris",
+});
+```
+
+## Theming
+
+The bezel, labels and readouts use shadcn tokens. The screen is always dark and shares `--scope-screen` with the oscilloscope. Traces use `--channel-1` to `--channel-4` from `@benchcn/tokens`, then `--chart-n`, then any `color` you pass.
+
+## Accessibility
+
+The canvas is decorative. A visually hidden sentence next to it names the strongest tone of each channel, and the measurements, the marker readout and the peak table are real text updated ten times a second. The peak table is a table with column and row headers.
+
+| Interaction               | Result                                           |
+| ------------------------- | ------------------------------------------------ |
+| Drag on the screen        | Moves the marker when `marker="manual"`          |
+| Arrow keys on the marker  | Move it half a percent of the screen width       |
+| Shift with an arrow key   | Jumps to the next peak on that side              |
+| Home or End on the marker | Send it to the edge of the span                  |
+| Enter on the marker       | Returns it to the highest peak, which it follows |
+
+The manual marker is a focusable slider that announces its reading, for example "Marker, 3.00 kHz, -6.1 dBV". Focus moves to it when a drag ends, so the arrow keys can finish the job.
+
+Nothing on the screen is animated. Under `prefers-reduced-motion` it redraws four times a second.
+
+## Ask your agent
+
+<AgentPrompt item="spectrum-analyzer">
+  Use one SpectrumAnalyzer with a channel per signal and pass the true sample rate. Keep at least
+  fftSize samples in each buffer, set reference a little above the strongest tone, and use averages
+  of 8 or more when reading the noise floor.
+</AgentPrompt>

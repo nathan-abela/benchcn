@@ -864,6 +864,113 @@ export const props: Record<string, PropsDoc> = {
   },
   "oscilloscope-channel": scopeChannel,
   "oscilloscope-trigger": scopeTrigger,
+  "spectrum-analyzer": {
+    channels: {
+      type: "SpectrumChannel[]",
+      description: "One entry per trace. See SpectrumChannel below.",
+      required: true,
+    },
+    fftSize: {
+      type: "number",
+      description:
+        "FFT length in samples, rounded to a power of two from 64 to 65536. Longer resolves closer tones and needs more samples.",
+      default: "4096",
+    },
+    window: {
+      type: '"hann" | "hamming" | "blackman-harris" | "flat-top" | "rectangular"',
+      description:
+        "Hann for general use, Blackman-Harris to see small tones beside large ones, flat top to read a level exactly.",
+      default: '"hann"',
+    },
+    averages: {
+      type: "number",
+      description: "Sweeps averaged together, as power. 1 turns averaging off.",
+      default: "1",
+    },
+    maxHold: {
+      type: "boolean",
+      description: "Adds a trace that keeps the highest level each bin has reached.",
+      default: "false",
+    },
+    frequencyScale: { type: '"linear" | "log"', description: "", default: '"linear"' },
+    minFrequency: {
+      type: "number",
+      description: "Left edge of the screen in hertz.",
+      default: "0, or one bin on a log axis",
+    },
+    maxFrequency: {
+      type: "number",
+      description: "Right edge of the screen in hertz.",
+      default: "half the sample rate",
+    },
+    reference: {
+      type: "number",
+      description: "Level at the top of the screen, in decibels.",
+      default: "0",
+    },
+    dbPerDiv: { type: "number", description: "Vertical scale.", default: "10" },
+    source: {
+      type: "string",
+      description: "Channel id the marker, the peaks and the measurements read.",
+      default: "first channel",
+    },
+    marker: {
+      type: '"off" | "peak" | "manual"',
+      description:
+        "`peak` follows the highest peak. `manual` is dragged or stepped with the arrow keys.",
+      default: '"off"',
+    },
+    peaks: {
+      type: "number",
+      description: "How many peaks to number on the screen and list in the peak table.",
+      default: "0",
+    },
+    harmonics: {
+      type: "number",
+      description: "Highest harmonic counted into THD. Harmonics above Nyquist are left out.",
+      default: "10",
+    },
+    running: { type: "boolean", description: "Stop freezes the display.", default: "true" },
+    divisions: {
+      type: "{ x: number; y: number }",
+      description: "Graticule divisions.",
+      default: "{ x: 10, y: 10 }",
+    },
+    title: { type: "ReactNode", description: "Header label.", default: '"Spectrum analyzer"' },
+    measurements: {
+      type: "SpectrumMeasurementKey[] | false",
+      description:
+        "Which measurements to show for the source channel. `noiseFloor` is also available.",
+      default: '["frequency", "level", "thd", "snr", "sinad"]',
+    },
+  },
+  "spectrum-analyzer-channel": {
+    id: { type: "string", description: "Unique channel id.", required: true },
+    data: {
+      type: "ArrayLike<number> | () => ArrayLike<number>",
+      description:
+        "Samples, newest last, at least `fftSize` of them. Pass a function and the analyzer pulls fresh samples every frame without re-rendering.",
+      required: true,
+    },
+    sampleRate: { type: "number", description: "Samples per second.", required: true },
+    label: { type: "string", description: "Shown in the readout.", default: '"CH1"' },
+    color: {
+      type: "string",
+      description: "Any CSS colour.",
+      default: "var(--channel-n, var(--chart-n))",
+    },
+    unit: {
+      type: "string",
+      description:
+        "Unit of the samples. Levels are decibels relative to 1 of it RMS, so volts read in dBV.",
+      default: '"V"',
+    },
+    visible: {
+      type: "boolean",
+      description: "Hide the trace but keep the channel.",
+      default: "true",
+    },
+  },
   "logic-analyzer": {
     lanes: {
       type: "LogicLane[]",

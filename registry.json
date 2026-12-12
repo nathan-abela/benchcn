@@ -566,6 +566,34 @@
     },
     {
       "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+      "name": "spectrum-analyzer",
+      "type": "registry:ui",
+      "title": "Spectrum analyzer",
+      "description": "Working FFT spectrum analyzer for sampled waveforms: Hann, Blackman-Harris and flat top windows, power averaging and max hold, a linear or log frequency axis, a peak or manual marker, a peak table, and live THD, SNR and SINAD measurements.",
+      "files": [
+        {
+          "path": "registry/benchcn/ui/spectrum-analyzer/spectrum-analyzer.tsx",
+          "type": "registry:ui",
+          "target": "components/ui/spectrum-analyzer.tsx"
+        },
+        {
+          "path": "registry/benchcn/lib/spectrum-math.ts",
+          "type": "registry:lib"
+        }
+      ],
+      "registryDependencies": [
+        "@benchcn/tokens",
+        "@benchcn/instrument",
+        "@benchcn/units",
+        "@benchcn/use-canvas"
+      ],
+      "categories": [
+        "signals"
+      ],
+      "docs": "https://nathan-abela.github.io/benchcn/docs/components/spectrum-analyzer"
+    },
+    {
+      "$schema": "https://ui.shadcn.com/schema/registry-item.json",
       "name": "logic-analyzer",
       "type": "registry:ui",
       "title": "Logic analyzer",

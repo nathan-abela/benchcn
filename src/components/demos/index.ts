@@ -31,6 +31,7 @@ import serialConsoleSource from "./serial-console-demo.tsx?raw";
 import setpointInputSource from "./setpoint-input-demo.tsx?raw";
 import sevenSegmentSource from "./seven-segment-demo.tsx?raw";
 import signalStrengthSource from "./signal-strength-demo.tsx?raw";
+import spectrumAnalyzerSource from "./spectrum-analyzer-demo.tsx?raw";
 import statusLedSource from "./status-led-demo.tsx?raw";
 import stripChartSource from "./strip-chart-demo.tsx?raw";
 import timingDiagramSource from "./timing-diagram-demo.tsx?raw";
@@ -50,6 +51,13 @@ export const demos: Record<string, Demo> = {
     ),
     source: oscilloscopeSource,
     placeholder: { base: 551, sm: 645, md: 546, lg: 673, xl: 650 },
+  },
+  "spectrum-analyzer": {
+    component: lazy(() =>
+      import("./spectrum-analyzer-demo").then((m) => ({ default: m.SpectrumAnalyzerDemo })),
+    ),
+    source: spectrumAnalyzerSource,
+    placeholder: { base: 840, sm: 896, md: 825, lg: 954, xl: 931 },
   },
   "logic-analyzer": {
     component: lazy(() =>

@@ -3,6 +3,7 @@ import { expect, test } from "@playwright/test";
 const COMPONENTS = [
   "oscilloscope",
   "logic-analyzer",
+  "spectrum-analyzer",
   "actuator-control",
   "emergency-stop",
   "joystick",
