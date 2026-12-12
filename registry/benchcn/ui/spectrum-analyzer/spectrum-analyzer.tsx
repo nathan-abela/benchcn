@@ -24,6 +24,7 @@ import { cn } from "@/lib/utils";
 import { type CanvasFrame, useCanvas } from "@/registry/benchcn/hooks/use-canvas";
 import {
   channelToken,
+  FOCUSABLE_DISABLED,
   INSTRUMENT_FRAME,
   InstrumentLabel,
   Readout as ReadoutCell,
@@ -1209,6 +1210,8 @@ function Zoom({ className, ...props }: SpectrumZoomProps): ReactElement | null {
         size="icon-xs"
         aria-label="Zoom out"
         disabled={!zoomed}
+        focusableWhenDisabled
+        className={FOCUSABLE_DISABLED}
         onClick={() => zoomBy(ZOOM_STEP)}
       >
         −
@@ -1218,6 +1221,8 @@ function Zoom({ className, ...props }: SpectrumZoomProps): ReactElement | null {
         size="icon-xs"
         aria-label="Zoom in"
         disabled={span.max - span.min <= narrowest * 1.001}
+        focusableWhenDisabled
+        className={FOCUSABLE_DISABLED}
         onClick={() => zoomBy(1 / ZOOM_STEP)}
       >
         +
@@ -1227,6 +1232,8 @@ function Zoom({ className, ...props }: SpectrumZoomProps): ReactElement | null {
         size="xs"
         aria-label="Full span"
         disabled={!zoomed}
+        focusableWhenDisabled
+        className={FOCUSABLE_DISABLED}
         onClick={() => setSpan(null)}
       >
         Full

@@ -18,6 +18,7 @@ import { cn } from "@/lib/utils";
 import { type CanvasFrame, useCanvas } from "@/registry/benchcn/hooks/use-canvas";
 import {
   channelToken,
+  FOCUSABLE_DISABLED,
   INSTRUMENT_FRAME,
   InstrumentLabel,
   resolveCssColor,
@@ -527,6 +528,8 @@ export function LogicAnalyzer({
               size="icon-xs"
               aria-label="Zoom out"
               disabled={!canZoomOut}
+              focusableWhenDisabled
+              className={FOCUSABLE_DISABLED}
               onClick={() => zoomOnFocus(ZOOM_STEP)}
             >
               −
@@ -536,6 +539,8 @@ export function LogicAnalyzer({
               size="icon-xs"
               aria-label="Zoom in"
               disabled={!canZoomIn}
+              focusableWhenDisabled
+              className={FOCUSABLE_DISABLED}
               onClick={() => zoomOnFocus(1 / ZOOM_STEP)}
             >
               +
@@ -545,6 +550,8 @@ export function LogicAnalyzer({
               size="xs"
               aria-label="Fit to capture"
               disabled={!canZoomOut}
+              focusableWhenDisabled
+              className={FOCUSABLE_DISABLED}
               onClick={() => setWindow({ start: 0, end: total }, { animate: true, focus })}
             >
               Fit

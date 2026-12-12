@@ -39,6 +39,13 @@ export const INSTRUMENT_KEY = [
   "data-pressed:translate-y-px data-pressed:shadow-[inset_0_1px_3px_0_rgb(0_0_0/0.35)]",
 ].join(" ");
 
+/**
+ * For a button given `focusableWhenDisabled`, so one that disables itself under the keyboard keeps
+ * the focus. Such a button carries `data-disabled` and not the `disabled` attribute the shadcn
+ * button dims.
+ */
+export const FOCUSABLE_DISABLED = "data-disabled:pointer-events-none data-disabled:opacity-50";
+
 /** Where a command stands, in the words the controls already use for it. */
 export type InstrumentStatusTone =
   | "unknown"
