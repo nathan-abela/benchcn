@@ -1,7 +1,8 @@
 // benchcn.dev · spectrum-analyzer
 // A working FFT spectrum analyzer: windowing, power averaging and max hold, a linear or log
-// frequency axis, a marker that follows the highest peak or goes where it is put, a peak table,
-// and THD, SNR and SINAD read from the bins. Canvas 2D, drawn at device pixel ratio.
+// frequency axis that zooms into a dragged band, a marker that follows the highest peak or goes
+// where it is put, a peak table, and THD, SNR and SINAD read from the bins. Canvas 2D, drawn at
+// device pixel ratio.
 import {
   type ComponentProps,
   createContext,
@@ -18,6 +19,7 @@ import {
   useSyncExternalStore,
 } from "react";
 
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { type CanvasFrame, useCanvas } from "@/registry/benchcn/hooks/use-canvas";
 import {
@@ -28,6 +30,7 @@ import {
   resolveCssColor,
 } from "@/registry/benchcn/lib/instrument";
 import {
+  clampSpan,
   createSpectrumProcessor,
   dbToPower,
   estimateTone,
@@ -35,6 +38,7 @@ import {
   formatFrequencyTick,
   fractionToFrequency,
   type FrequencyScale,
+  type FrequencySpan,
   type FrequencyTick,
   frequencyTicks,
   frequencyToFraction,
@@ -47,6 +51,7 @@ import {
   type SpectrumMeasurements,
   type SpectrumProcessor,
   type WindowFunction,
+  zoomSpan,
 } from "@/registry/benchcn/lib/spectrum-math";
 import { formatSi } from "@/registry/benchcn/lib/units";
 
@@ -92,10 +97,12 @@ export type SpectrumRootProps = ComponentProps<"div"> & {
   /** Draws a second trace that keeps the highest level each bin has reached. */
   maxHold?: boolean;
   frequencyScale?: FrequencyScale;
-  /** Left edge of the screen in hertz. */
+  /** Left edge of the screen in hertz, and as far left as it zooms out. */
   minFrequency?: number;
-  /** Right edge of the screen in hertz. Defaults to half the sample rate. */
+  /** Right edge of the screen in hertz, and as far right as it zooms out. Defaults to half the sample rate. */
   maxFrequency?: number;
+  /** A drag across the screen zooms into that band, and a double-click shows the full span again. */
+  zoomable?: boolean;
   /** Level at the top of the screen, in decibels. */
   reference?: number;
   dbPerDiv?: number;
@@ -110,8 +117,6 @@ export type SpectrumRootProps = ComponentProps<"div"> & {
   running?: boolean;
   divisions?: { x: number; y: number };
 };
-
-type Span = { min: number; max: number };
 
 type SnapshotStore = {
   get: () => SpectrumSnapshot;
@@ -128,7 +133,13 @@ type SpectrumContextValue = {
   averages: number;
   maxHold: boolean;
   frequencyScale: FrequencyScale;
-  span: Span;
+  /** What the screen shows. */
+  span: FrequencySpan;
+  /** The full span, which `span` zooms inside. */
+  limits: FrequencySpan;
+  /** `null` shows the full span. */
+  setSpan: (span: FrequencySpan | null) => void;
+  zoomable: boolean;
   reference: number;
   dbPerDiv: number;
   marker: SpectrumMarker;
@@ -160,6 +171,11 @@ const PEAK_MARGIN = 12;
 const MARKER_CLEARANCE = 10;
 /** One arrow key press, as a fraction of the screen width. */
 const MARKER_STEP = 0.005;
+/** The closest the screen zooms in. Fewer bins than this and the trace is a few straight lines. */
+const MIN_BINS_ON_SCREEN = 16;
+const ZOOM_STEP = 2;
+/** Pixels a press must travel before it is a drag, so a click still places the marker. */
+const DRAG_THRESHOLD = 4;
 const MARKER_KEYS: Record<string, 1 | -1> = {
   ArrowRight: 1,
   ArrowUp: 1,
@@ -219,14 +235,17 @@ function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
 }
 
+function narrowestSpan(sampleRate: number, fftSize: number): number {
+  return (MIN_BINS_ON_SCREEN * sampleRate) / fftSize;
+}
+
 function resolveSpan(
-  source: SpectrumChannel | undefined,
+  sampleRate: number,
   fftSize: number,
   scale: FrequencyScale,
   minFrequency: number | undefined,
   maxFrequency: number | undefined,
-): Span {
-  const sampleRate = source?.sampleRate ?? 1;
+): FrequencySpan {
   const resolution = sampleRate / fftSize;
   const nyquist = sampleRate / 2;
   // A log axis has no zero, so it starts at the first bin.
@@ -249,6 +268,7 @@ function Root({
   frequencyScale = "linear",
   minFrequency,
   maxFrequency,
+  zoomable = true,
   reference = 0,
   dbPerDiv = 10,
   source: sourceId,
@@ -264,9 +284,21 @@ function Root({
   const [markerFrequency, setMarkerFrequency] = useState<number | null>(null);
   const size = nearestPowerOfTwo(fftSize);
   const source = channels.find((c) => c.id === sourceId) ?? channels[0];
-  const span = useMemo(
-    () => resolveSpan(source, size, frequencyScale, minFrequency, maxFrequency),
-    [source, size, frequencyScale, minFrequency, maxFrequency],
+  const sampleRate = source?.sampleRate ?? 1;
+  const limits = useMemo(
+    () => resolveSpan(sampleRate, size, frequencyScale, minFrequency, maxFrequency),
+    [sampleRate, size, frequencyScale, minFrequency, maxFrequency],
+  );
+  // A zoom belongs to the limits it was made inside. New limits show the full span again.
+  const [zoom, setZoom] = useState<{ limits: FrequencySpan; span: FrequencySpan } | null>(null);
+  const span = zoom && zoom.limits === limits ? zoom.span : limits;
+  const setSpan = useCallback(
+    (next: FrequencySpan | null) => {
+      const clamped = next && clampSpan(next, limits, narrowestSpan(sampleRate, size));
+      const full = !clamped || (clamped.min <= limits.min && clamped.max >= limits.max);
+      setZoom(full ? null : { limits, span: clamped });
+    },
+    [limits, sampleRate, size],
   );
   const value = useMemo<SpectrumContextValue>(
     () => ({
@@ -278,6 +310,9 @@ function Root({
       maxHold,
       frequencyScale,
       span,
+      limits,
+      setSpan,
+      zoomable,
       reference,
       dbPerDiv,
       marker,
@@ -298,6 +333,9 @@ function Root({
       maxHold,
       frequencyScale,
       span,
+      limits,
+      setSpan,
+      zoomable,
       reference,
       dbPerDiv,
       marker,
@@ -510,7 +548,7 @@ function processorFor(
 function searchPeaks(
   processor: SpectrumProcessor,
   measurements: SpectrumMeasurements | undefined,
-  search: { resolution: number; span: Span; bottom: number; window: WindowFunction },
+  search: { resolution: number; span: FrequencySpan; bottom: number; window: WindowFunction },
 ): SpectrumTone[] {
   const floor = measurements?.noiseFloor ?? null;
   const noisePerBin = floor === null ? 0 : dbToPower(floor);
@@ -552,7 +590,11 @@ function MarkerLine({ ref }: { ref: RefObject<HTMLDivElement | null> }): ReactEl
   const snapshot = useSyncExternalStore(store.subscribe, store.get, () => EMPTY_SNAPSHOT);
   const tone = snapshot.marker;
   // While it is being moved the line follows the hand, not the ten readings a second.
-  const placed = marker === "manual" && markerFrequency !== null ? markerFrequency : null;
+  // A marker left outside a zoomed span waits at the nearest edge.
+  const placed =
+    marker === "manual" && markerFrequency !== null
+      ? clamp(markerFrequency, span.min, span.max)
+      : null;
   const frequency = placed ?? tone?.frequency ?? null;
   if (marker === "off" || frequency === null) return null;
 
@@ -618,7 +660,11 @@ function MarkerLine({ ref }: { ref: RefObject<HTMLDivElement | null> }): ReactEl
           ? `${formatSi(frequency, "Hz")}, ${formatLevel(tone.level, source?.unit)}`
           : formatSi(frequency, "Hz")
       }
-      className={cn(className, "outline-none")}
+      // The line is its own handle: a press on it drags the marker, a press beside it does not.
+      className={cn(
+        className,
+        "pointer-events-auto cursor-ew-resize outline-none pointer-coarse:w-11",
+      )}
       style={style}
       onKeyDown={onKeyDown}
     >
@@ -639,6 +685,8 @@ function Screen({ className, ...props }: SpectrumScreenProps): ReactElement {
     maxHold,
     frequencyScale,
     span,
+    setSpan,
+    zoomable,
     reference,
     dbPerDiv,
     marker,
@@ -653,6 +701,12 @@ function Screen({ className, ...props }: SpectrumScreenProps): ReactElement {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const markerRef = useRef<HTMLDivElement>(null);
   const processors = useRef(new Map<string, ChannelProcessor>());
+  const press = useRef<{ x: number; from: number; mode: "pending" | "marker" | "band" } | null>(
+    null,
+  );
+  const [band, setBand] = useState<{ from: number; to: number } | null>(null);
+  /** Where the marker was before each of the last two presses, for a double-click to put back. */
+  const beforePress = useRef<[number | null, number | null]>([null, null]);
 
   const draw = useCallback(
     ({ ctx, width, height, time }: CanvasFrame) => {
@@ -692,8 +746,11 @@ function Screen({ className, ...props }: SpectrumScreenProps): ReactElement {
         if (processor.sweeps === 0) return;
 
         const resolution = channel.sampleRate / fftSize;
-        const from = Math.max(0, Math.ceil(span.min / resolution));
-        const to = Math.min(processor.bins - 1, Math.floor(span.max / resolution));
+        // One bin past each edge, so a zoomed trace runs off the screen instead of stopping
+        // short of it. A log axis has no place for the bin at 0 Hz.
+        const first = frequencyScale === "log" ? 1 : 0;
+        const from = Math.max(first, Math.floor(span.min / resolution));
+        const to = Math.min(processor.bins - 1, Math.ceil(span.max / resolution));
         const binToX = (bin: number) => toX(bin * resolution);
         const color = resolveCssColor(styles, channelColor(channel, index));
         if (maxHold) {
@@ -780,10 +837,53 @@ function Screen({ className, ...props }: SpectrumScreenProps): ReactElement {
   useCanvas(canvasRef, { draw, running });
 
   const manual = marker === "manual";
-  const placeMarker = (event: ReactPointerEvent<HTMLDivElement>) => {
+  const fractionAt = (event: ReactPointerEvent<HTMLDivElement>) => {
     const rect = event.currentTarget.getBoundingClientRect();
-    const fraction = clamp((event.clientX - rect.left) / rect.width, 0, 1);
-    setMarkerFrequency(fractionToFrequency(fraction, span.min, span.max, frequencyScale));
+    return clamp((event.clientX - rect.left) / rect.width, 0, 1);
+  };
+  const frequencyAt = (fraction: number) =>
+    fractionToFrequency(fraction, span.min, span.max, frequencyScale);
+
+  const onPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (event.button !== 0 || (!manual && !zoomable)) return;
+    event.currentTarget.setPointerCapture(event.pointerId);
+    beforePress.current = [beforePress.current[1], markerFrequency];
+    const from = fractionAt(event);
+    // With zoom off the whole screen moves the marker. With it on only the marker line does,
+    // and the rest of the screen waits to see whether the press is a click or a drag.
+    if (manual && !zoomable) {
+      press.current = { x: event.clientX, from, mode: "marker" };
+      setMarkerFrequency(frequencyAt(from));
+      return;
+    }
+    const onMarker = manual && markerRef.current?.contains(event.target as Node);
+    press.current = { x: event.clientX, from, mode: onMarker ? "marker" : "pending" };
+  };
+  const onPointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
+    const current = press.current;
+    if (!current || !event.currentTarget.hasPointerCapture(event.pointerId)) return;
+    const moved = Math.abs(event.clientX - current.x) >= DRAG_THRESHOLD;
+    if (current.mode === "pending" && moved) current.mode = "band";
+    if (current.mode === "marker") setMarkerFrequency(frequencyAt(fractionAt(event)));
+    if (current.mode === "band") setBand({ from: current.from, to: fractionAt(event) });
+  };
+  const onPointerUp = (event: ReactPointerEvent<HTMLDivElement>) => {
+    const current = press.current;
+    press.current = null;
+    setBand(null);
+    if (!current) return;
+    const to = fractionAt(event);
+    if (current.mode === "band") {
+      setSpan({ min: frequencyAt(current.from), max: frequencyAt(to) });
+      return;
+    }
+    if (current.mode === "pending" && manual) setMarkerFrequency(frequencyAt(to));
+    // Focus lands on the marker once the pointer is done, so the arrow keys can finish the job.
+    if (manual) markerRef.current?.focus({ preventScroll: true });
+  };
+  const onPointerCancel = () => {
+    press.current = null;
+    setBand(null);
   };
 
   const snapshot = useSyncExternalStore(store.subscribe, store.get, () => EMPTY_SNAPSHOT);
@@ -795,25 +895,35 @@ function Screen({ className, ...props }: SpectrumScreenProps): ReactElement {
       className={cn(
         "dark relative isolate aspect-[5/4] w-full overflow-hidden rounded-lg border border-black/40 bg-[var(--scope-screen,oklch(0.17_0.004_80))] shadow-[inset_0_0_0_1px_rgb(255_255_255/0.04),inset_0_2px_12px_rgb(0_0_0/0.5)]",
         "after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:bg-[radial-gradient(ellipse_at_center,transparent_55%,rgb(0_0_0/0.38)_100%)]",
-        // Horizontal drags move the marker. Vertical ones still scroll the page on a phone.
-        manual && "cursor-ew-resize touch-pan-y select-none",
+        // Horizontal drags belong to the screen. Vertical ones still scroll the page on a phone.
+        (manual || zoomable) && "touch-pan-y select-none",
+        zoomable ? "cursor-crosshair" : manual && "cursor-ew-resize",
         className,
       )}
-      onPointerDown={(event) => {
-        if (!manual) return;
-        event.currentTarget.setPointerCapture(event.pointerId);
-        placeMarker(event);
-      }}
-      onPointerMove={(event) => {
-        if (manual && event.currentTarget.hasPointerCapture(event.pointerId)) placeMarker(event);
-      }}
-      // Focus lands on the marker once the drag is over, so the arrow keys can finish the job.
-      onPointerUp={() => {
-        if (manual) markerRef.current?.focus({ preventScroll: true });
+      onPointerDown={onPointerDown}
+      onPointerMove={onPointerMove}
+      onPointerUp={onPointerUp}
+      onPointerCancel={onPointerCancel}
+      onDoubleClick={() => {
+        if (!zoomable) return;
+        setSpan(null);
+        // Its two clicks each placed the marker. It goes back to where it was before them.
+        if (manual) setMarkerFrequency(beforePress.current[0]);
       }}
       {...props}
     >
       <canvas ref={canvasRef} aria-hidden className="block h-full w-full" />
+      {band ? (
+        <div
+          aria-hidden
+          data-slot="spectrum-zoom-band"
+          className="pointer-events-none absolute inset-y-0 border-x border-white/60 bg-white/10"
+          style={{
+            left: `${Math.min(band.from, band.to) * 100}%`,
+            width: `${Math.abs(band.to - band.from) * 100}%`,
+          }}
+        />
+      ) : null}
       <MarkerLine ref={markerRef} />
       <p className="sr-only">{describe(channels, snapshot)}</p>
     </div>
@@ -829,6 +939,20 @@ function describe(channels: SpectrumChannel[], snapshot: SpectrumSnapshot): stri
     return `${name}: strongest tone ${formatSi(m.frequency, "Hz")} at ${level}`;
   });
   return `Spectrum analyzer. ${parts.join(". ")}.`;
+}
+
+/** The fundamental, wherever the screen is looking: a zoomed span still reads dBc against it. */
+function carrierLevel(
+  snapshot: SpectrumSnapshot,
+  source: SpectrumChannel | undefined,
+): number | null {
+  const level = source ? snapshot.measurements[source.id]?.level : null;
+  if (level) return 20 * Math.log10(level);
+  return snapshot.peaks[0]?.level ?? null;
+}
+
+function formatToCarrier(tone: SpectrumTone | undefined | null, carrier: number | null): string {
+  return tone && carrier !== null ? `${(tone.level - carrier).toFixed(1)} dBc` : "--";
 }
 
 function Setting({ label, children }: { label: string; children: ReactNode }): ReactElement {
@@ -969,7 +1093,6 @@ function Marker({ className, ...props }: SpectrumMarkerProps): ReactElement | nu
   const snapshot = useSyncExternalStore(store.subscribe, store.get, () => EMPTY_SNAPSHOT);
   if (marker === "off") return null;
   const tone = snapshot.marker;
-  const carrier = snapshot.peaks[0];
 
   return (
     <div
@@ -984,7 +1107,7 @@ function Marker({ className, ...props }: SpectrumMarkerProps): ReactElement | nu
       />
       <ReadoutCell
         label="To carrier"
-        value={tone && carrier ? `${(tone.level - carrier.level).toFixed(1)} dBc` : "--"}
+        value={formatToCarrier(tone, carrierLevel(snapshot, source))}
       />
     </div>
   );
@@ -996,7 +1119,7 @@ function Peaks({ className, ...props }: SpectrumPeaksProps): ReactElement | null
   const { source, peaks, store } = useSpectrum();
   const snapshot = useSyncExternalStore(store.subscribe, store.get, () => EMPTY_SNAPSHOT);
   if (peaks <= 0) return null;
-  const carrier = snapshot.peaks[0];
+  const carrier = carrierLevel(snapshot, source);
   const listed = listedPeaks(snapshot.peaks, peaks);
   // Always as many rows as were asked for, so the table does not change height as peaks come and go.
   const rows = Array.from({ length: peaks }, (_, index) => ({
@@ -1035,7 +1158,7 @@ function Peaks({ className, ...props }: SpectrumPeaksProps): ReactElement | null
             </th>
             <td>{tone ? formatSi(tone.frequency, "Hz", 4) : "--"}</td>
             <td>{tone ? formatLevel(tone.level, source?.unit) : "--"}</td>
-            <td>{tone && carrier ? `${(tone.level - carrier.level).toFixed(1)} dBc` : "--"}</td>
+            <td>{formatToCarrier(tone, carrier)}</td>
           </tr>
         ))}
       </tbody>
@@ -1065,7 +1188,54 @@ function Status({ className, ...props }: ComponentProps<"span">): ReactElement {
   );
 }
 
-export const Spectrum = { Root, Screen, Readout, Measurements, Marker, Peaks, Status };
+export type SpectrumZoomProps = ComponentProps<"div">;
+
+function Zoom({ className, ...props }: SpectrumZoomProps): ReactElement | null {
+  const { source, fftSize, frequencyScale, span, limits, setSpan, zoomable, store } = useSpectrum();
+  if (!zoomable) return null;
+  const zoomed = span !== limits;
+  const narrowest = narrowestSpan(source?.sampleRate ?? 1, fftSize);
+  // About the marker when there is one, so what is being read stays where it is on the screen.
+  const zoomBy = (factor: number) => {
+    const middle = fractionToFrequency(0.5, span.min, span.max, frequencyScale);
+    const anchor = store.get().marker?.frequency ?? middle;
+    setSpan(zoomSpan(span, factor, anchor, frequencyScale));
+  };
+
+  return (
+    <div data-slot="spectrum-zoom" className={cn("flex items-center gap-1", className)} {...props}>
+      <Button
+        variant="outline"
+        size="icon-xs"
+        aria-label="Zoom out"
+        disabled={!zoomed}
+        onClick={() => zoomBy(ZOOM_STEP)}
+      >
+        −
+      </Button>
+      <Button
+        variant="outline"
+        size="icon-xs"
+        aria-label="Zoom in"
+        disabled={span.max - span.min <= narrowest * 1.001}
+        onClick={() => zoomBy(1 / ZOOM_STEP)}
+      >
+        +
+      </Button>
+      <Button
+        variant="outline"
+        size="xs"
+        aria-label="Full span"
+        disabled={!zoomed}
+        onClick={() => setSpan(null)}
+      >
+        Full
+      </Button>
+    </div>
+  );
+}
+
+export const Spectrum = { Root, Screen, Readout, Measurements, Marker, Peaks, Status, Zoom };
 
 export type SpectrumAnalyzerProps = SpectrumRootProps & {
   title?: ReactNode;
@@ -1081,9 +1251,12 @@ export function SpectrumAnalyzer({
 }: SpectrumAnalyzerProps): ReactElement {
   return (
     <Root className={cn(INSTRUMENT_FRAME, className)} {...props}>
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <InstrumentLabel>{title}</InstrumentLabel>
-        <Status />
+        <div className="flex items-center gap-3">
+          <Status />
+          <Zoom />
+        </div>
       </div>
       <Screen />
       <Readout />

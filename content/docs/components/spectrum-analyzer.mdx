@@ -1,11 +1,11 @@
 ---
 title: Spectrum analyzer
-description: Working FFT spectrum analyzer for sampled waveforms with windows, power averaging, max hold, a peak or manual marker, a peak table, and live THD, SNR and SINAD.
+description: Working FFT spectrum analyzer for sampled waveforms with windows, power averaging, max hold, a screen that zooms, a peak or manual marker, a peak table, and live THD, SNR and SINAD.
 ---
 
 <ComponentPreview name="spectrum-analyzer" />
 
-The square wave shows its odd harmonics, numbered on the screen and listed against the fundamental. Switch to the sine and the distortion falls to what the noise allows. Drag on the screen to read any frequency. The marker sits on the highest peak until you move it, and Shift with an arrow key steps it from peak to peak.
+The square wave shows its odd harmonics, numbered on the screen and listed against the fundamental. Switch to the sine and the distortion falls to what the noise allows. Drag across the screen to zoom into a band, and double-click to see the full span again. Click to place the marker, or drag it. It sits on the highest peak until you move it, and Shift with an arrow key steps it from peak to peak.
 
 ## Installation
 
@@ -64,6 +64,7 @@ import { Spectrum } from "@/components/ui/spectrum-analyzer";
 
 <Spectrum.Root channels={channels} window="blackman-harris" marker="peak" peaks={5}>
   <Spectrum.Status />
+  <Spectrum.Zoom />
   <Spectrum.Screen />
   <Spectrum.Readout />
   <Spectrum.Measurements items={["frequency", "thd"]} />
@@ -72,7 +73,7 @@ import { Spectrum } from "@/components/ui/spectrum-analyzer";
 </Spectrum.Root>;
 ```
 
-`SpectrumAnalyzer` is `Spectrum.Root` with the bezel, a header, the screen, the readout, the measurements, the marker readout and the peak table. Use the parts when the analyzer sits inside your own panel.
+`SpectrumAnalyzer` is `Spectrum.Root` with the bezel, a header with the zoom buttons, the screen, the readout, the measurements, the marker readout and the peak table. Use the parts when the analyzer sits inside your own panel.
 
 ## Props
 
@@ -117,6 +118,18 @@ Past roughly 60 dB of signal to noise, a tone between two bins starts to be limi
   minFrequency={20}
   maxFrequency={20_000}
 />
+```
+
+### Zooming in
+
+A drag across the screen zooms into that band, and a double-click shows the full span again. `Spectrum.Zoom` is the same from the keyboard: Zoom out, Zoom in and Full span buttons that zoom about the marker when there is one. `minFrequency` and `maxFrequency` are as far as the screen zooms out, and 16 bins are as far as it zooms in.
+
+The measurements always read the whole spectrum, so THD, SNR and the distance to the carrier do not change with the view. The peak table lists the peaks on the screen.
+
+Pass `zoomable={false}` for a screen that stays put, ex. on a kiosk. A drag anywhere on it then moves the manual marker.
+
+```tsx
+<SpectrumAnalyzer channels={channels} zoomable={false} />
 ```
 
 ### Averaging and max hold
@@ -175,13 +188,17 @@ The canvas is decorative. A visually hidden sentence next to it names the strong
 
 | Interaction               | Result                                           |
 | ------------------------- | ------------------------------------------------ |
-| Drag on the screen        | Moves the marker when `marker="manual"`          |
+| Drag across the screen    | Zooms into that band                             |
+| Double-click the screen   | Shows the full span                              |
+| Zoom out, Zoom in, Full   | The same as buttons, zooming about the marker    |
+| Click on the screen       | Places the marker when `marker="manual"`         |
+| Drag the marker           | Moves it                                         |
 | Arrow keys on the marker  | Move it half a percent of the screen width       |
 | Shift with an arrow key   | Jumps to the next peak on that side              |
 | Home or End on the marker | Send it to the edge of the span                  |
 | Enter on the marker       | Returns it to the highest peak, which it follows |
 
-The manual marker is a focusable slider that announces its reading, for example "Marker, 3.00 kHz, -6.1 dBV". Focus moves to it when a drag ends, so the arrow keys can finish the job.
+The manual marker is a focusable slider that announces its reading, for example "Marker, 3.00 kHz, -6.1 dBV". Focus moves to it when a click or a drag ends, so the arrow keys can finish the job. On a touch screen its handle is 44 px wide, and vertical swipes over the screen still scroll the page.
 
 Nothing on the screen is animated. Under `prefers-reduced-motion` it redraws four times a second.
 
@@ -190,5 +207,5 @@ Nothing on the screen is animated. Under `prefers-reduced-motion` it redraws fou
 <AgentPrompt item="spectrum-analyzer">
   Use one SpectrumAnalyzer with a channel per signal and pass the true sample rate. Keep at least
   fftSize samples in each buffer, set reference a little above the strongest tone, and use averages
-  of 8 or more when reading the noise floor.
+  of 8 or more when reading the noise floor. The screen zooms on a drag unless zoomable is false.
 </AgentPrompt>

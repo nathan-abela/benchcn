@@ -53,12 +53,15 @@ export function SignalsBench(): ReactElement {
           harmonics={HARMONICS}
           className={cn(INSTRUMENT_FRAME, "flex-1")}
         >
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <InstrumentLabel>Spectrum analyzer</InstrumentLabel>
-            <Spectrum.Status />
+            <div className="flex items-center gap-3">
+              <Spectrum.Status />
+              <Spectrum.Zoom />
+            </div>
           </div>
           {/* The canvas is out of flow: its own pixel height would otherwise size the screen. */}
-          <Spectrum.Screen className="aspect-auto min-h-48 flex-1 lg:min-h-36 [&>canvas]:absolute [&>canvas]:inset-0" />
+          <Spectrum.Screen className="aspect-auto min-h-48 flex-1 lg:min-h-32 [&>canvas]:absolute [&>canvas]:inset-0" />
           <Spectrum.Measurements items={["frequency", "level", "thd"]} className="sm:grid-cols-3" />
           <Spectrum.Marker className="sm:grid-cols-3" />
         </Spectrum.Root>

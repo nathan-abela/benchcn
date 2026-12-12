@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { createRandom } from "./mock-device";
 import {
+  clampSpan,
   createFft,
   createSpectrumProcessor,
   estimateTone,
@@ -17,6 +18,7 @@ import {
   powerToDb,
   type WindowFunction,
   windowCoefficients,
+  zoomSpan,
 } from "./spectrum-math";
 
 const SIZE = 4096;
@@ -484,14 +486,132 @@ describe("frequency scale", () => {
   });
 });
 
+describe("zoomSpan", () => {
+  it("should halve a linear span about its middle", () => {
+    // #when
+    const span = zoomSpan({ min: 0, max: 20_000 }, 0.5, 10_000, "linear");
+
+    // #then
+    expect(span).toEqual({ min: 5000, max: 15_000 });
+  });
+
+  it.each(["linear", "log"] as const)(
+    "should keep the anchor where it was on a %s axis",
+    (scale) => {
+      // #given
+      const before = { min: 100, max: 10_000 };
+      const place = frequencyToFraction(440, before.min, before.max, scale);
+
+      // #when
+      const after = zoomSpan(before, 0.25, 440, scale);
+
+      // #then
+      expect(frequencyToFraction(440, after.min, after.max, scale)).toBeCloseTo(place, 9);
+    },
+  );
+
+  it("should narrow a log span by the same ratio at both ends", () => {
+    // #when
+    const span = zoomSpan({ min: 100, max: 10_000 }, 0.5, 1000, "log");
+
+    // #then
+    expect(span.max / span.min).toBeCloseTo(10, 9);
+  });
+
+  it("should return to the span it started from when zoomed in and back out", () => {
+    // #given
+    const start = { min: 2000, max: 6000 };
+
+    // #when
+    const back = zoomSpan(zoomSpan(start, 0.5, 3000, "linear"), 2, 3000, "linear");
+
+    // #then
+    expect(back.max - back.min).toBeCloseTo(4000, 9);
+  });
+
+  it("should treat an anchor off the screen as the nearest edge", () => {
+    // #when
+    const span = zoomSpan({ min: 1000, max: 2000 }, 0.5, 9000, "linear");
+
+    // #then
+    expect(span).toEqual({ min: 1500, max: 2000 });
+  });
+});
+
+describe("clampSpan", () => {
+  const LIMITS = { min: 0, max: 25_000 };
+
+  it("should leave a span inside the limits alone", () => {
+    // #when / #then
+    expect(clampSpan({ min: 2000, max: 6000 }, LIMITS, 200)).toEqual({ min: 2000, max: 6000 });
+  });
+
+  it("should cut a span back to the limits", () => {
+    // #when / #then
+    expect(clampSpan({ min: -4000, max: 30_000 }, LIMITS, 200)).toEqual(LIMITS);
+  });
+
+  it("should order a span dragged from right to left", () => {
+    // #when / #then
+    expect(clampSpan({ min: 6000, max: 2000 }, LIMITS, 200)).toEqual({ min: 2000, max: 6000 });
+  });
+
+  it("should widen a span that is too narrow about its middle", () => {
+    // #when / #then
+    expect(clampSpan({ min: 4990, max: 5010 }, LIMITS, 200)).toEqual({ min: 4900, max: 5100 });
+  });
+
+  it("should keep a widened span inside the limits", () => {
+    // #when / #then
+    expect(clampSpan({ min: 24_990, max: 25_000 }, LIMITS, 200)).toEqual({
+      min: 24_800,
+      max: 25_000,
+    });
+  });
+
+  it("should never ask for more than the limits hold", () => {
+    // #when / #then
+    expect(clampSpan({ min: 100, max: 200 }, { min: 0, max: 150 }, 1000)).toEqual({
+      min: 0,
+      max: 150,
+    });
+  });
+});
+
 describe("frequencyTicks", () => {
-  it("should cut a linear span into equal divisions", () => {
+  it("should cut a linear span at round steps", () => {
     // #when
     const ticks = frequencyTicks(0, 25_000, "linear", 10);
 
     // #then
     expect(ticks.map((t) => t.frequency)).toEqual([
       2500, 5000, 7500, 10_000, 12_500, 15_000, 17_500, 20_000, 22_500,
+    ]);
+  });
+
+  it("should keep to round numbers on a span that starts and ends anywhere", () => {
+    // #when
+    const ticks = frequencyTicks(2270, 5750, "linear", 10);
+
+    // #then
+    expect(ticks.map((t) => t.frequency)).toEqual([2500, 3000, 3500, 4000, 4500, 5000, 5500]);
+  });
+
+  it("should label the even steps of a span that starts and ends anywhere", () => {
+    // #when
+    const ticks = frequencyTicks(2270, 5750, "linear", 10);
+
+    // #then
+    expect(ticks.filter((t) => t.labelled).map((t) => t.frequency)).toEqual([3000, 4000, 5000]);
+  });
+
+  it("should give a narrow log span round steps", () => {
+    // #when
+    const ticks = frequencyTicks(4900, 5100, "log", 10);
+
+    // #then
+    expect(ticks.map((t) => t.frequency)).toEqual([
+      4920, 4940, 4960, 4980, 5000, 5020, 5040, 5060, 5080,
     ]);
   });
 
@@ -527,6 +647,7 @@ describe("formatFrequencyTick", () => {
     [500, "500"],
     [2500, "2.5k"],
     [12_500, "12.5k"],
+    [20_020, "20.02k"],
     [1_000_000, "1M"],
   ])("should write %d as %s", (frequency, text) => {
     // #when / #then

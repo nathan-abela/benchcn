@@ -895,13 +895,19 @@ export const props: Record<string, PropsDoc> = {
     frequencyScale: { type: '"linear" | "log"', description: "", default: '"linear"' },
     minFrequency: {
       type: "number",
-      description: "Left edge of the screen in hertz.",
+      description: "Left edge of the screen in hertz, and as far left as it zooms out.",
       default: "0, or one bin on a log axis",
     },
     maxFrequency: {
       type: "number",
-      description: "Right edge of the screen in hertz.",
+      description: "Right edge of the screen in hertz, and as far right as it zooms out.",
       default: "half the sample rate",
+    },
+    zoomable: {
+      type: "boolean",
+      description:
+        "A drag across the screen zooms into that band, and a double-click shows the full span again.",
+      default: "true",
     },
     reference: {
       type: "number",

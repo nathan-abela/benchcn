@@ -448,12 +448,55 @@ export function fractionToFrequency(
   return min + (max - min) * fraction;
 }
 
-export type FrequencyTick = { frequency: number; major: boolean; labelled: boolean };
+export type FrequencySpan = { min: number; max: number };
 
 /**
- * Grid lines for the frequency axis. Linear spans are cut into `divisions` equal parts with every
- * second one labelled. Log spans get a line at 1 to 9 in every decade, labelled at the decades,
- * and at 2 and 5 as well when fewer than two decades are on screen.
+ * Stretches a span about one of its frequencies, which keeps its place on the screen. A factor
+ * under 1 zooms in. The result can run past the ends of the axis: pass it through `clampSpan`.
+ */
+export function zoomSpan(
+  span: FrequencySpan,
+  factor: number,
+  anchor: number,
+  scale: FrequencyScale,
+): FrequencySpan {
+  const at = Math.min(1, Math.max(0, frequencyToFraction(anchor, span.min, span.max, scale)));
+  return {
+    min: fractionToFrequency(at - at * factor, span.min, span.max, scale),
+    max: fractionToFrequency(at + (1 - at) * factor, span.min, span.max, scale),
+  };
+}
+
+/** Cuts a span back to the limits of the axis, and widens it about its middle to `minWidth`. */
+export function clampSpan(
+  span: FrequencySpan,
+  limits: FrequencySpan,
+  minWidth: number,
+): FrequencySpan {
+  const min = Math.max(limits.min, Math.min(span.min, span.max));
+  const max = Math.min(limits.max, Math.max(span.min, span.max));
+  const width = Math.min(minWidth, limits.max - limits.min);
+  if (max - min >= width) return { min, max };
+  const start = Math.min(limits.max - width, Math.max(limits.min, (min + max) / 2 - width / 2));
+  return { min: start, max: start + width };
+}
+
+export type FrequencyTick = { frequency: number; major: boolean; labelled: boolean };
+
+const ROUND_STEPS = [1, 2, 2.5, 5, 10];
+/** A log span narrower than this ratio has too few 1 to 9 lines to read, so it gets round steps. */
+const LOG_TICK_RATIO = 3;
+
+function roundStep(raw: number): number {
+  const decade = 10 ** Math.floor(Math.log10(raw));
+  return (ROUND_STEPS.find((m) => m * decade >= raw * (1 - 1e-9)) ?? 10) * decade;
+}
+
+/**
+ * Grid lines for the frequency axis. Linear spans get a line at every round step, about
+ * `divisions` of them, with every second one labelled, so a zoomed span still reads in round
+ * numbers. Log spans get a line at 1 to 9 in every decade, labelled at the decades, and at 2 and 5
+ * as well when fewer than two decades are on screen.
  */
 export function frequencyTicks(
   min: number,
@@ -462,9 +505,10 @@ export function frequencyTicks(
   divisions = 10,
 ): FrequencyTick[] {
   const ticks: FrequencyTick[] = [];
-  if (scale === "linear") {
-    for (let i = 1; i < divisions; i += 1) {
-      const frequency = min + ((max - min) * i) / divisions;
+  if (scale === "linear" || max / min < LOG_TICK_RATIO) {
+    const step = roundStep((max - min) / divisions);
+    for (let i = Math.floor(min / step) + 1; i * step < max; i += 1) {
+      const frequency = Number((i * step).toPrecision(12));
       ticks.push({ frequency, major: false, labelled: i % 2 === 0 });
     }
     return ticks;
@@ -486,9 +530,9 @@ export function frequencyTicks(
   return ticks;
 }
 
-/** A short axis label: 500, 2.5k, 1M. */
+/** A short axis label: 500, 2.5k, 1M. Six digits, so the steps of a zoomed span stay apart. */
 export function formatFrequencyTick(frequency: number): string {
-  const trim = (value: number) => String(Number(value.toPrecision(3)));
+  const trim = (value: number) => String(Number(value.toPrecision(6)));
   if (frequency >= 1e6) return `${trim(frequency / 1e6)}M`;
   if (frequency >= 1e3) return `${trim(frequency / 1e3)}k`;
   return trim(frequency);
