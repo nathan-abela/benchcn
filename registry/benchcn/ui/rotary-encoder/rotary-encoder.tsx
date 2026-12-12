@@ -294,7 +294,6 @@ export function RotaryEncoder({
       const { detents, remainder } = detentsFromTravel(
         d.travel + angleDelta(d.angle, angle),
         DEGREES_PER_DETENT,
-        Math.round,
       );
       d.travel = remainder;
       turn(detents);

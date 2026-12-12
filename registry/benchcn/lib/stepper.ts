@@ -38,14 +38,13 @@ export function fractionOf(value: number, min: number, max: number): number {
 }
 
 /**
- * Whole detents in `travel`, and the travel left over for the next move. Pass `Math.round` to
- * click over halfway to the next detent, the way a detent spring pulls a knob into the nearer one.
+ * Whole detents in `travel`, and the travel left over for the next move. A click takes a whole
+ * detent either way, so a hand resting between two clicks cannot flick the value back and forth.
  */
 export function detentsFromTravel(
   travel: number,
   perDetent: number,
-  round: (detents: number) => number = Math.trunc,
 ): { detents: number; remainder: number } {
-  const detents = round(travel / perDetent);
+  const detents = Math.trunc(travel / perDetent);
   return { detents, remainder: travel - detents * perDetent };
 }
