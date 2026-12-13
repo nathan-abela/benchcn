@@ -243,13 +243,32 @@ const HEATER_START = SETPOINT_START.heater;
 /** Seconds for the chamber to close about two thirds of the gap to the setpoint. */
 const HEATER_LAG = 8;
 
-const waveforms: Record<string, { kind: WaveformKind; freq: number; amp: number; offset: number }> =
-  {
-    ch1: { kind: "sine", freq: 1000, amp: 1.0, offset: 0 },
-    ch2: { kind: "square", freq: 1000, amp: 1.65, offset: 1.65 },
-    ch3: { kind: "triangle", freq: 500, amp: 0.5, offset: 0 },
-    ch4: { kind: "noise", freq: 0, amp: 0.05, offset: 0 },
-  };
+type Waveform = {
+  kind: WaveformKind;
+  freq: number;
+  amp: number;
+  offset: number;
+  /** Swings the frequency `deviation` hertz either side of `freq`, once every `period` seconds. */
+  sweep?: { deviation: number; period: number };
+};
+
+const waveforms: Record<string, Waveform> = {
+  ch1: { kind: "sine", freq: 1000, amp: 1.0, offset: 0 },
+  ch2: { kind: "square", freq: 1000, amp: 1.65, offset: 1.65 },
+  ch3: { kind: "triangle", freq: 500, amp: 0.5, offset: 0 },
+  ch4: { kind: "noise", freq: 0, amp: 0.05, offset: 0 },
+  ch5: { kind: "sine", freq: 6000, amp: 1.0, offset: 0, sweep: { deviation: 4000, period: 6 } },
+};
+
+/**
+ * Cycles completed by `tSeconds`. For a sweep this is the integral of its frequency, which is
+ * what keeps the wave unbroken while the frequency moves.
+ */
+function wavePhase({ freq, sweep }: Waveform, tSeconds: number): number {
+  if (!sweep) return tSeconds * freq;
+  const rate = TAU / sweep.period;
+  return tSeconds * freq - (sweep.deviation / rate) * Math.cos(rate * tSeconds);
+}
 
 export type PsuMode = "CV" | "CC" | "OFF";
 export type PsuOutput = { v: number; i: number; mode: PsuMode };
@@ -545,7 +564,7 @@ export function createMockDevice(options: MockDeviceOptions = {}): MockDevice {
       const wrand = createRandom(seed ^ Math.floor(t0));
       for (let i = 0; i < n; i += 1) {
         const tSec = (t0 + (i * 1000) / sampleRate) / 1000;
-        out[i] = spec.offset + spec.amp * waveSample(spec.kind, tSec * spec.freq, wrand);
+        out[i] = spec.offset + spec.amp * waveSample(spec.kind, wavePhase(spec, tSec), wrand);
       }
       return out;
     },

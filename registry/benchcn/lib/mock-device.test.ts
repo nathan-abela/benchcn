@@ -49,6 +49,14 @@ function device(options: MockDeviceOptions = {}) {
   return { dev, clock, messages };
 }
 
+function risingCrossings(samples: Float32Array): number {
+  let count = 0;
+  for (let i = 1; i < samples.length; i += 1) {
+    if (samples[i - 1] < 0 && samples[i] >= 0) count += 1;
+  }
+  return count;
+}
+
 describe("createRandom", () => {
   it("should be deterministic per seed", () => {
     // #given
@@ -308,6 +316,43 @@ describe("createMockDevice", () => {
       expect([Math.min(...samples), Math.max(...samples)].map((v) => Math.round(v))).toEqual([
         -1, 1,
       ]);
+    });
+
+    it("should sweep ch5 up to 10 kHz a quarter of the way through its period", () => {
+      // #given
+      const { dev } = device();
+
+      // #when
+      const samples = dev.waveform("ch5", 1450, 10_000, 100_000);
+
+      // #then
+      expect(risingCrossings(samples) * 10).toBeCloseTo(10_000, -2);
+    });
+
+    it("should sweep ch5 down to 2 kHz three quarters of the way through its period", () => {
+      // #given
+      const { dev } = device();
+
+      // #when
+      const samples = dev.waveform("ch5", 4450, 10_000, 100_000);
+
+      // #then
+      expect(risingCrossings(samples) * 10).toBeCloseTo(2000, -2);
+    });
+
+    it("should keep ch5 unbroken from one sample to the next while it sweeps", () => {
+      // #given
+      const { dev } = device();
+
+      // #when
+      const samples = dev.waveform("ch5", 0, 600_000, 100_000);
+      let largest = 0;
+      for (let i = 1; i < samples.length; i += 1) {
+        largest = Math.max(largest, Math.abs(samples[i] - samples[i - 1]));
+      }
+
+      // #then a 10 kHz sine moves at most 2π × 10 kHz / 100 kHz of its amplitude per sample
+      expect(largest).toBeLessThan(0.63);
     });
 
     it("should return zeros for an unknown channel", () => {

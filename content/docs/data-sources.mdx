@@ -74,7 +74,7 @@ device.start();
 
 It emits a `hello` with its channel list, then a sample per sensor every second: `temp`, `humidity`, `soil`, `light`, `battery`, `pressure`, and `chamber`, which follows the `heater` setpoint with an eight-second lag. Send it a command and it acknowledges after 120 to 400 ms, unless the command is one of the roughly 4% that get dropped, which is exactly the situation an actuator control has to handle.
 
-Waveform channels `ch1` to `ch4` are sampled on demand for scopes:
+Waveform channels `ch1` to `ch5` are sampled on demand for scopes: a sine, a square and a triangle wave, noise, and on `ch5` a sine that sweeps between 2 kHz and 10 kHz every six seconds.
 
 ```ts
 const samples = device.waveform("ch1", performance.now(), 1024, 100_000);
