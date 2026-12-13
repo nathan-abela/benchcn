@@ -102,7 +102,7 @@ export const registry: RegistryItem[] = [
     type: "registry:lib",
     title: "Mock device",
     description:
-      "Deterministic simulated bench device: slow sensors, waveform channels, I2C traffic, a relay with acknowledgement latency and occasional faults. Powers every demo.",
+      "Deterministic simulated bench device: slow sensors, waveform channels, a thermal array, I2C traffic, a relay with acknowledgement latency and occasional faults. Powers every demo.",
     files: [{ path: "registry/benchcn/lib/mock-device.ts", type: "registry:lib" }],
     registryDependencies: [`${ns}/wire`],
     categories: ["data"],
@@ -143,6 +143,16 @@ export const registry: RegistryItem[] = [
     files: [{ path: "registry/benchcn/lib/spectrum-math.ts", type: "registry:lib" }],
     categories: ["data"],
     docs: docsUrl("components/spectrum-analyzer"),
+  },
+  {
+    name: "color-maps",
+    type: "registry:lib",
+    title: "Colour maps",
+    description:
+      "Inferno and viridis colour maps shared by the spectrogram and the thermal grid, your own stops as hex colours, and the 256-entry lookup table a value is painted through.",
+    files: [{ path: "registry/benchcn/lib/color-maps.ts", type: "registry:lib" }],
+    categories: ["data"],
+    docs: docsUrl("components/spectrogram"),
   },
   {
     name: "use-canvas",
@@ -402,7 +412,6 @@ export const registry: RegistryItem[] = [
     files: [
       { path: "registry/benchcn/ui/spectrogram/spectrogram.tsx", type: "registry:ui" },
       { path: "registry/benchcn/lib/spectrogram-math.ts", type: "registry:lib" },
-      { path: "registry/benchcn/lib/color-maps.ts", type: "registry:lib" },
     ],
     registryDependencies: [
       `${ns}/tokens`,
@@ -410,9 +419,29 @@ export const registry: RegistryItem[] = [
       `${ns}/units`,
       `${ns}/use-canvas`,
       `${ns}/spectrum-math`,
+      `${ns}/color-maps`,
     ],
     categories: ["signals"],
     docs: docsUrl("components/spectrogram"),
+  },
+  {
+    name: "thermal-grid",
+    type: "registry:ui",
+    title: "Thermal grid",
+    description:
+      "Live heatmap for thermal array sensors such as the 8x8 AMG8833 and the 32x24 MLX90640: hard cells or smooth interpolation, inferno and viridis colour maps or your own, a fixed or automatic colour range, minimum, maximum and mean readouts, a mark on the hottest cell, and a cursor that reads any cell by pointer or keyboard.",
+    files: [
+      { path: "registry/benchcn/ui/thermal-grid/thermal-grid.tsx", type: "registry:ui" },
+      { path: "registry/benchcn/lib/thermal-math.ts", type: "registry:lib" },
+    ],
+    registryDependencies: [
+      `${ns}/tokens`,
+      `${ns}/instrument`,
+      `${ns}/use-canvas`,
+      `${ns}/color-maps`,
+    ],
+    categories: ["readouts"],
+    docs: docsUrl("components/thermal-grid"),
   },
   {
     name: "logic-analyzer",

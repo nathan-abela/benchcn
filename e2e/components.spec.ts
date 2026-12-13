@@ -5,6 +5,7 @@ const COMPONENTS = [
   "logic-analyzer",
   "spectrum-analyzer",
   "spectrogram",
+  "thermal-grid",
   "actuator-control",
   "emergency-stop",
   "joystick",

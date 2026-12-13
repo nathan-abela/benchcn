@@ -87,7 +87,7 @@
       "name": "mock-device",
       "type": "registry:lib",
       "title": "Mock device",
-      "description": "Deterministic simulated bench device: slow sensors, waveform channels, I2C traffic, a relay with acknowledgement latency and occasional faults. Powers every demo.",
+      "description": "Deterministic simulated bench device: slow sensors, waveform channels, a thermal array, I2C traffic, a relay with acknowledgement latency and occasional faults. Powers every demo.",
       "files": [
         {
           "path": "registry/benchcn/lib/mock-device.ts",
@@ -162,6 +162,23 @@
         "data"
       ],
       "docs": "https://nathan-abela.github.io/benchcn/docs/components/spectrum-analyzer"
+    },
+    {
+      "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+      "name": "color-maps",
+      "type": "registry:lib",
+      "title": "Colour maps",
+      "description": "Inferno and viridis colour maps shared by the spectrogram and the thermal grid, your own stops as hex colours, and the 256-entry lookup table a value is painted through.",
+      "files": [
+        {
+          "path": "registry/benchcn/lib/color-maps.ts",
+          "type": "registry:lib"
+        }
+      ],
+      "categories": [
+        "data"
+      ],
+      "docs": "https://nathan-abela.github.io/benchcn/docs/components/spectrogram"
     },
     {
       "$schema": "https://ui.shadcn.com/schema/registry-item.json",
@@ -622,10 +639,6 @@
         {
           "path": "registry/benchcn/lib/spectrogram-math.ts",
           "type": "registry:lib"
-        },
-        {
-          "path": "registry/benchcn/lib/color-maps.ts",
-          "type": "registry:lib"
         }
       ],
       "registryDependencies": [
@@ -633,12 +646,41 @@
         "@benchcn/instrument",
         "@benchcn/units",
         "@benchcn/use-canvas",
-        "@benchcn/spectrum-math"
+        "@benchcn/spectrum-math",
+        "@benchcn/color-maps"
       ],
       "categories": [
         "signals"
       ],
       "docs": "https://nathan-abela.github.io/benchcn/docs/components/spectrogram"
+    },
+    {
+      "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+      "name": "thermal-grid",
+      "type": "registry:ui",
+      "title": "Thermal grid",
+      "description": "Live heatmap for thermal array sensors such as the 8x8 AMG8833 and the 32x24 MLX90640: hard cells or smooth interpolation, inferno and viridis colour maps or your own, a fixed or automatic colour range, minimum, maximum and mean readouts, a mark on the hottest cell, and a cursor that reads any cell by pointer or keyboard.",
+      "files": [
+        {
+          "path": "registry/benchcn/ui/thermal-grid/thermal-grid.tsx",
+          "type": "registry:ui",
+          "target": "components/ui/thermal-grid.tsx"
+        },
+        {
+          "path": "registry/benchcn/lib/thermal-math.ts",
+          "type": "registry:lib"
+        }
+      ],
+      "registryDependencies": [
+        "@benchcn/tokens",
+        "@benchcn/instrument",
+        "@benchcn/use-canvas",
+        "@benchcn/color-maps"
+      ],
+      "categories": [
+        "readouts"
+      ],
+      "docs": "https://nathan-abela.github.io/benchcn/docs/components/thermal-grid"
     },
     {
       "$schema": "https://ui.shadcn.com/schema/registry-item.json",

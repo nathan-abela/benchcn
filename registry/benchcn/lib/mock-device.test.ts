@@ -49,6 +49,10 @@ function device(options: MockDeviceOptions = {}) {
   return { dev, clock, messages };
 }
 
+function hottest(frame: Float32Array): number {
+  return frame.indexOf(Math.max(...frame));
+}
+
 function risingCrossings(samples: Float32Array): number {
   let count = 0;
   for (let i = 1; i < samples.length; i += 1) {
@@ -361,6 +365,77 @@ describe("createMockDevice", () => {
 
       // #then
       expect(dev.waveform("missing", 0, 4, 10)).toEqual(new Float32Array(4));
+    });
+  });
+
+  describe("thermalFrame", () => {
+    it("should hold one temperature per cell", () => {
+      // #given
+      const { dev } = device();
+
+      // #then
+      expect(dev.thermalFrame(0, 24, 32)).toHaveLength(768);
+    });
+
+    it("should be deterministic for the same instant", () => {
+      // #given
+      const { dev } = device();
+
+      // #when
+      const a = dev.thermalFrame(4200, 8, 8);
+      const b = dev.thermalFrame(4200, 8, 8);
+
+      // #then
+      expect(Array.from(a)).toEqual(Array.from(b));
+    });
+
+    it("should show a hand about twelve degrees warmer than the wall", () => {
+      // #given
+      const { dev } = device();
+
+      // #when
+      const frame = dev.thermalFrame(0, 24, 32);
+
+      // #then
+      expect(Math.max(...frame) - Math.min(...frame)).toBeCloseTo(12, -1);
+    });
+
+    it("should put the hand in the same place on a coarse grid and a fine one", () => {
+      // #given
+      const { dev } = device();
+
+      // #when the hottest cell of each, as a column of the coarse grid
+      const coarse = hottest(dev.thermalFrame(9000, 8, 8)) % 8;
+      const fine = Math.floor((hottest(dev.thermalFrame(9000, 24, 32)) % 32) / 4);
+
+      // #then
+      expect(fine).toBe(coarse);
+    });
+
+    it("should move the hand as time passes", () => {
+      // #given
+      const { dev } = device();
+
+      // #when
+      const before = hottest(dev.thermalFrame(0, 24, 32));
+      const after = hottest(dev.thermalFrame(6000, 24, 32));
+
+      // #then
+      expect(after).not.toBe(before);
+    });
+
+    it("should leave the sensor readings as they were", () => {
+      // #given two devices on one seed, one of which is asked for frames first
+      const plain = device();
+      const imaged = device();
+      imaged.dev.thermalFrame(0, 24, 32);
+
+      // #when
+      plain.dev.start();
+      imaged.dev.start();
+
+      // #then
+      expect(imaged.dev.readings()).toEqual(plain.dev.readings());
     });
   });
 });

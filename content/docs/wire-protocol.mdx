@@ -22,7 +22,7 @@ One JSON object per line, UTF-8, newline terminated. Keys are short because the 
 
 ### Block (device to dashboard)
 
-Evenly spaced numeric samples for scopes and logic analyzers. `sr` is the sample rate in Hz and `t` is the time of the first sample.
+Evenly spaced numeric samples for scopes and logic analyzers. `sr` is the sample rate in Hz and `t` is the time of the first sample. A thermal array sends each frame as one block, row by row, with `sr` as cells per second.
 
 ```json
 { "ch": "ch1", "vs": [0.01, 0.52, 0.98, 0.51], "sr": 100000, "u": "V", "t": 1731000000.004 }

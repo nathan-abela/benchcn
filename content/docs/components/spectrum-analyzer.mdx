@@ -48,10 +48,10 @@ import { useRingBuffer } from "@/hooks/use-ring-buffer";
 import { useWebSocketSource } from "@/hooks/use-websocket-source";
 
 const source = useWebSocketSource("ws://scope.local/ws");
-const ch1 = useRingBuffer(source, "ch1", { capacity: 65_536 });
+const ch1 = useRingBuffer(source.store, "ch1", { capacity: 65_536 });
 
 <SpectrumAnalyzer
-  channels={[{ id: "ch1", data: () => ch1.tail(4096).values, sampleRate: ch1.sampleRate }]}
+  channels={[{ id: "ch1", data: () => ch1.buffer.tail(4096).values, sampleRate: ch1.sampleRate }]}
 />;
 ```
 

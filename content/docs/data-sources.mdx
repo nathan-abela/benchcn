@@ -79,3 +79,9 @@ Waveform channels `ch1` to `ch5` are sampled on demand for scopes: a sine, a squ
 ```ts
 const samples = device.waveform("ch1", performance.now(), 1024, 100_000);
 ```
+
+A thermal array is sampled on demand too, at any grid size. It looks at a wall near 21 °C, a little warmer towards the top, with a hand about 12 °C warmer wandering in front of it and 0.15 °C of noise on every cell. The frame is one temperature per cell in degrees Celsius, row by row from the top left, ready for a [thermal grid](/docs/components/thermal-grid).
+
+```ts
+const frame = device.thermalFrame(Date.now(), 24, 32);
+```

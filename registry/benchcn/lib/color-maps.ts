@@ -1,5 +1,6 @@
-// benchcn.dev · spectrogram
-// Colour maps for the spectrogram, and the lookup table a level is painted through.
+// benchcn.dev · color-maps
+// Colour maps for the spectrogram and the thermal grid, and the lookup table a level is painted
+// through.
 //
 // Inferno and viridis are by Nathaniel J. Smith, Stefan van der Walt and Eric Firing, released
 // under CC0. The stops below are every fifth entry (0, 5, 10 up to 255) of `_inferno_data` and

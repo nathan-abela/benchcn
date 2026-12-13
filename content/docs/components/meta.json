@@ -11,6 +11,7 @@
     "range-bar",
     "sensor-tile",
     "signal-strength",
+    "thermal-grid",
     "---Controls---",
     "actuator-control",
     "d-pad",

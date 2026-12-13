@@ -36,6 +36,7 @@ import spectrogramSource from "./spectrogram-demo.tsx?raw";
 import spectrumAnalyzerSource from "./spectrum-analyzer-demo.tsx?raw";
 import statusLedSource from "./status-led-demo.tsx?raw";
 import stripChartSource from "./strip-chart-demo.tsx?raw";
+import thermalGridSource from "./thermal-grid-demo.tsx?raw";
 import timingDiagramSource from "./timing-diagram-demo.tsx?raw";
 import weatherStationSource from "./weather-station-demo.tsx?raw";
 import wiringTableSource from "./wiring-table-demo.tsx?raw";
@@ -67,6 +68,13 @@ export const demos: Record<string, Demo> = {
     ),
     source: spectrogramSource,
     placeholder: { base: 523, sm: 661, md: 558, lg: 741, xl: 718 },
+  },
+  "thermal-grid": {
+    component: lazy(() =>
+      import("./thermal-grid-demo").then((m) => ({ default: m.ThermalGridDemo })),
+    ),
+    source: thermalGridSource,
+    placeholder: { base: 464, sm: 611, md: 534, lg: 686, xl: 665 },
   },
   "logic-analyzer": {
     component: lazy(() =>

@@ -1,0 +1,161 @@
+---
+title: Thermal grid
+description: Live heatmap for thermal array sensors such as the 8x8 AMG8833 and the 32x24 MLX90640, with hard cells or smooth interpolation, inferno and viridis colour maps, a fixed or automatic colour range, minimum, maximum and mean readouts, a mark on the hottest cell, and a cursor that reads any cell.
+---
+
+<ComponentPreview name="thermal-grid" />
+
+The mock device points the sensor at a wall with a hand moving in front of it. The ring sits on the hottest cell. Click or drag on the picture to read any other cell. AMG8833 shows the same scene on 64 cells, and Smooth blends from one cell to the next.
+
+## Installation
+
+<InstallTabs item="thermal-grid" />
+
+## Usage
+
+A frame is one value per cell, row by row from the top left. Pass `data` as a function and the grid pulls a fresh frame every time it draws without re-rendering React.
+
+```tsx
+import { createMockDevice } from "@/lib/mock-device";
+import { ThermalGrid } from "@/components/ui/thermal-grid";
+
+const device = createMockDevice();
+
+export function Camera() {
+  return <ThermalGrid data={() => device.thermalFrame(Date.now(), 8, 8)} rows={8} columns={8} />;
+}
+```
+
+With real hardware, the firmware sends each frame as one [block](/docs/wire-protocol), with `sr` as cells per second. An 8 by 8 sensor at 10 frames a second sends 64 values and `"sr": 640`.
+
+```json
+{ "ch": "thermal", "vs": [21.5, 21.75, 22.0, 21.25], "sr": 640, "u": "°C" }
+```
+
+A ring buffer that holds exactly one frame always has the newest one:
+
+```tsx
+import { useRingBuffer } from "@/hooks/use-ring-buffer";
+import { useWebSocketSource } from "@/hooks/use-websocket-source";
+
+const source = useWebSocketSource("ws://camera.local/ws");
+const thermal = useRingBuffer(source.store, "thermal", { capacity: 64 });
+
+<ThermalGrid data={() => thermal.buffer.tail(64).values} rows={8} columns={8} />;
+```
+
+The status reads Waiting until `data` holds a value for every cell.
+
+## Anatomy
+
+```tsx
+import { Thermal } from "@/components/ui/thermal-grid";
+
+<Thermal.Root data={data} rows={24} columns={32} smooth>
+  <Thermal.Status />
+  <Thermal.Screen />
+  <Thermal.Legend />
+  <Thermal.Readout />
+  <Thermal.Cursor />
+</Thermal.Root>;
+```
+
+`ThermalGrid` is `Thermal.Root` with the bezel, a header, the screen, the colour scale, the readouts and the cursor readout. Use the parts when the picture sits inside your own panel. The preview above uses them to keep a square screen and a 4:3 one the same height.
+
+## Props
+
+<PropsTable of="thermal-grid" />
+
+## How the picture is read
+
+The screen takes the shape of the grid, so cells are square. Colour is temperature. `min` is painted in the first colour of the map and `max` in the last, and anything outside stays at the nearest end. The scale under the screen is drawn from the same stops and gives both ends as text.
+
+The ring marks the hottest cell of the frame. Min, Max and Mean cover every cell that has a reading, and are refreshed ten times a second.
+
+A cell that is not a finite number is drawn empty and left out of the readouts. The wire protocol carries numbers only, so fill a dead pixel on the device before sending the frame.
+
+Sensors number their pixels from their own corner, and the picture is mirrored or not depending on which way the sensor faces. If it comes out flipped, reorder the array inside `data`.
+
+## Sensors
+
+Any `rows` and `columns` work. These are the two arrays the preview shows, as their datasheets give them.
+
+| Sensor   | Grid                  | Object temperature | Frame rate              | Field of view              |
+| -------- | --------------------- | ------------------ | ----------------------- | -------------------------- |
+| AMG8833  | 8 by 8                | 0 to 80 °C         | 1 or 10 frames a second | 60° by 60°                 |
+| MLX90640 | 32 columns by 24 rows | -40 to 300 °C      | 0.5 to 64 Hz            | 55° by 35°, or 110° by 75° |
+
+The AMG8833 figures are from Panasonic's [Infrared Array Sensor Grid-EYE, AMG88xx high performance type](https://industrial.panasonic.com/cdbs/www-data/pdf/ADI8000/ADI8000C66.pdf). The MLX90640 figures are from Melexis's [MLX90640 32x24 IR array datasheet](https://www.melexis.com/-/media/files/documents/datasheets/mlx90640-datasheet-melexis.pdf), revision 13. That datasheet allows up to four defective pixels on a sensor and suggests replacing each with an interpolation of its neighbours.
+
+## Examples
+
+### A fixed range
+
+With `min` and `max` left out the colours follow the frame, so the coldest cell is always the darkest and the hottest the brightest. That shows the most detail and hides how warm the scene is. Give both ends to keep one colour for one temperature from frame to frame.
+
+```tsx
+<ThermalGrid data={data} rows={8} columns={8} min={15} max={40} />
+```
+
+Give one end and the other still follows the frame.
+
+```tsx
+<ThermalGrid data={data} rows={8} columns={8} min={20} />
+```
+
+### Smooth
+
+Values are blended in a straight line between the middles of neighbouring cells, and the blended values are then coloured. A point between a cold cell and a hot one passes through every colour of the map on the way. The readouts and the cursor still read the cells the sensor sent.
+
+```tsx
+<ThermalGrid data={data} rows={24} columns={32} smooth />
+```
+
+### Colour maps
+
+`inferno` and `viridis` are the same maps the [spectrogram](/docs/components/spectrogram#colour-maps) uses. For your own, pass two or more `#rrggbb` stops from the lowest value to the highest.
+
+```tsx
+<ThermalGrid
+  data={data}
+  rows={24}
+  columns={32}
+  colorMap={["#0b1d51", "#7a1f6b", "#e8552d", "#ffe9a8"]}
+/>
+```
+
+### Another unit
+
+Convert in the source, as [data sources](/docs/data-sources#converting-units) describes, and name the unit here.
+
+```tsx
+<ThermalGrid data={data} rows={8} columns={8} unit="°F" />
+```
+
+## Theming
+
+The bezel, labels and readouts use shadcn tokens. The screen is always dark and shares `--scope-screen` with the oscilloscope. The colour map does not follow the theme, because its colours stand for temperatures.
+
+## Accessibility
+
+The canvas is decorative. A visually hidden sentence next to it gives the size of the grid, the coldest, hottest and mean values, and the row and column of the hottest cell. The readouts are real text updated ten times a second, and the colour scale gives its two ends as text. Until the cursor is placed its readout follows the hottest cell.
+
+| Interaction                  | Result                                                 |
+| ---------------------------- | ------------------------------------------------------ |
+| Click or drag on the picture | Places the cursor on the cell under the pointer        |
+| Arrow keys on the cursor     | Move it one cell, starting from the middle of the grid |
+| Home or End on the cursor    | Send it to the first or the last column of its row     |
+| Escape on the cursor         | Removes it, and the readout follows the hottest cell   |
+
+The cursor is a focusable slider that announces its cell and reading, for example "Cursor, Row 3, column 5, 27.4 °C". Rows and columns are counted from 1 at the top left. Focus moves to it on a click, so the arrow keys can finish the job. On a touch screen a tap places it, and vertical swipes over the picture still scroll the page.
+
+Under `prefers-reduced-motion` the picture is redrawn four times a second.
+
+## Ask your agent
+
+<AgentPrompt item="thermal-grid">
+  Use one ThermalGrid per sensor. Pass rows and columns to match the array and data as one value per
+  cell, row by row from the top left, reordering it if the picture is flipped. Leave min and max out
+  to follow the frame, or set both to keep one colour for one temperature. Keep hard cells for an 8
+  by 8 sensor unless the user asks for a smooth picture.
+</AgentPrompt>

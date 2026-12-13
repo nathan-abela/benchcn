@@ -1,7 +1,7 @@
 // benchcn.dev · mock-device
 // A simulated bench: slow sensors, a relay, a heater, a bench supply, a dimmable LED, a jog stage
-// and a small robot, all with acknowledgement latency, waveform channels and log lines, all
-// speaking the wire protocol. Deterministic for a given seed, so demos and tests behave the same
+// and a small robot, all with acknowledgement latency, waveform channels, a thermal array and log
+// lines, all speaking the wire protocol. Deterministic for a given seed, so demos and tests behave the same
 // every run.
 import {
   type WireAck,
@@ -50,6 +50,11 @@ export type MockDevice = {
   actuator(id: string): MockActuatorState | undefined;
   /** Samples a waveform channel: `n` points starting at `t0` (ms) at `sampleRate` Hz. */
   waveform(ch: string, t0: number, n: number, sampleRate: number): Float32Array;
+  /**
+   * What a thermal array of `rows` by `columns` sees at `t` (ms): one temperature per cell in
+   * degrees Celsius, row by row from the top left.
+   */
+  thermalFrame(t: number, rows: number, columns: number): Float32Array;
 };
 
 const TAU = Math.PI * 2;
@@ -269,6 +274,21 @@ function wavePhase({ freq, sweep }: Waveform, tSeconds: number): number {
   const rate = TAU / sweep.period;
   return tSeconds * freq - (sweep.deviation / rate) * Math.cos(rate * tSeconds);
 }
+
+/**
+ * What the thermal array looks at: a wall that is a little warmer towards the top, and a hand
+ * wandering in front of it. Places are fractions of the view, so every grid size sees one scene.
+ */
+const THERMAL_SCENE = {
+  wall: 21,
+  /** Degrees the wall gains from the bottom of the view to the top. */
+  rise: 1.5,
+  /** Degrees the middle of the hand sits above the wall. */
+  hand: 12,
+  /** How far the warmth of the hand spreads, as a fraction of the view's width. */
+  spread: 0.16,
+  noise: 0.15,
+};
 
 export type PsuMode = "CV" | "CC" | "OFF";
 export type PsuOutput = { v: number; i: number; mode: PsuMode };
@@ -565,6 +585,26 @@ export function createMockDevice(options: MockDeviceOptions = {}): MockDevice {
       for (let i = 0; i < n; i += 1) {
         const tSec = (t0 + (i * 1000) / sampleRate) / 1000;
         out[i] = spec.offset + spec.amp * waveSample(spec.kind, wavePhase(spec, tSec), wrand);
+      }
+      return out;
+    },
+    thermalFrame(t, rows, columns) {
+      const out = new Float32Array(rows * columns);
+      const frand = createRandom(seed ^ Math.floor(t));
+      const { wall, rise, hand, spread, noise: grain } = THERMAL_SCENE;
+      const tSec = t / 1000;
+      const handX = 0.5 + 0.3 * Math.sin((TAU * tSec) / 23);
+      const handY = 0.5 + 0.28 * Math.sin((TAU * tSec) / 17 + 1);
+      for (let row = 0; row < rows; row += 1) {
+        const y = (row + 0.5) / rows;
+        // Measured in widths like `dx`, so the hand is round whatever shape the grid is.
+        const dy = ((y - handY) * rows) / columns;
+        for (let column = 0; column < columns; column += 1) {
+          const dx = (column + 0.5) / columns - handX;
+          const warmth = hand * Math.exp(-(dx * dx + dy * dy) / (2 * spread * spread));
+          out[row * columns + column] =
+            wall + rise * (1 - y) + warmth + (frand() - 0.5) * 2 * grain;
+        }
       }
       return out;
     },

@@ -1016,6 +1016,40 @@ export const props: Record<string, PropsDoc> = {
     running: { type: "boolean", description: "Stop freezes the display.", default: "true" },
     title: { type: "ReactNode", description: "Header label.", default: '"Spectrogram"' },
   },
+  "thermal-grid": {
+    data: {
+      type: "ArrayLike<number> | () => ArrayLike<number>",
+      description:
+        "One value per cell, row by row from the top left. Pass a function and the grid pulls a fresh frame every time it draws without re-rendering.",
+      required: true,
+    },
+    rows: { type: "number", description: "Cells down.", required: true },
+    columns: { type: "number", description: "Cells across.", required: true },
+    min: {
+      type: "number",
+      description: "Value painted in the first colour of the map.",
+      default: "the coldest cell",
+    },
+    max: {
+      type: "number",
+      description: "Value painted in the last colour of the map.",
+      default: "the hottest cell",
+    },
+    unit: { type: "string", description: "Shown after every value.", default: '"°C"' },
+    colorMap: {
+      type: '"inferno" | "viridis" | string[]',
+      description:
+        "A named map, or your own `#rrggbb` stops, evenly spaced from the lowest value to the highest.",
+      default: '"inferno"',
+    },
+    smooth: {
+      type: "boolean",
+      description: "Blends from one cell to the next. Off paints every cell as a hard square.",
+      default: "false",
+    },
+    running: { type: "boolean", description: "Stop freezes the frame.", default: "true" },
+    title: { type: "ReactNode", description: "Header label.", default: '"Thermal grid"' },
+  },
   "spectrum-analyzer-channel": {
     id: { type: "string", description: "Unique channel id.", required: true },
     data: {
