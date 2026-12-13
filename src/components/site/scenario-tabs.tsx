@@ -1,3 +1,4 @@
+import { Link } from "@tanstack/react-router";
 import { motion, useReducedMotion } from "motion/react";
 import { lazy, type ReactElement, Suspense, useState } from "react";
 
@@ -37,29 +38,49 @@ const TimingDiagramDemo = lazy(() =>
   import("@/components/demos/timing-diagram-demo").then((m) => ({ default: m.TimingDiagramDemo })),
 );
 
+/** `installs` are the docs pages of the registry items a scenario is made of: one block, or the
+ * components of a scenario that is not a block. */
 const SCENARIOS = [
   {
     id: "power",
     label: "Power bench",
     blurb: "Confirmed setpoints, CV and CC, a meter at the load and the log.",
+    installs: ["blocks/power-bench"],
   },
-  { id: "plant", label: "Plant monitor", blurb: "Soil, climate, a pump and its acknowledgements." },
+  {
+    id: "plant",
+    label: "Plant monitor",
+    blurb: "Soil, climate, a pump and its acknowledgements.",
+    installs: ["blocks/plant-monitor"],
+  },
   {
     id: "weather",
     label: "Weather station",
     blurb: "Climate tiles, dew point and pressure trend.",
+    installs: ["blocks/weather-station"],
   },
   {
     id: "signals",
     label: "Signal analyzer",
     blurb: "One input on a scope, its spectrum and a waterfall.",
+    installs: ["blocks/signal-analyzer"],
   },
   {
     id: "robot",
     label: "Robot",
     blurb: "An e-stop that wins, a joystick, odometry and a watchdog.",
+    installs: ["blocks/robot"],
   },
-  { id: "datasheet", label: "Datasheet", blurb: "Pinout, register map and timing figures." },
+  {
+    id: "datasheet",
+    label: "Datasheet",
+    blurb: "Pinout, register map and timing figures.",
+    installs: [
+      "components/pinout-header",
+      "components/bitfield-diagram",
+      "components/timing-diagram",
+    ],
+  },
 ] as const;
 
 type ScenarioId = (typeof SCENARIOS)[number]["id"];
@@ -112,7 +133,21 @@ export function ScenarioTabs(): ReactElement {
             </button>
           ))}
         </div>
-        <p className="text-muted-foreground text-sm">{scenario.blurb}</p>
+        <div className="text-muted-foreground flex flex-col gap-1 text-sm xl:items-end">
+          <p>{scenario.blurb}</p>
+          <p className="flex flex-wrap gap-x-3 gap-y-1 font-mono text-[13px]">
+            {scenario.installs.map((page) => (
+              <Link
+                key={page}
+                to="/docs/$"
+                params={{ _splat: page }}
+                className="text-foreground underline underline-offset-4"
+              >
+                {page.slice(page.indexOf("/") + 1)}
+              </Link>
+            ))}
+          </p>
+        </div>
       </div>
       <div role="tabpanel" className="min-h-72">
         <Suspense fallback={<Placeholder heights={PLACEHOLDERS[active]} />}>
