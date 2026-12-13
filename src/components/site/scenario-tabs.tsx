@@ -89,7 +89,7 @@ const PLACEHOLDERS: Record<ScenarioId, PlaceholderHeights> = {
   power: { base: 1648, sm: 1422, md: 1178, lg: 1122, xl: 916 },
   plant: { base: 1106, sm: 831, lg: 566 },
   weather: { base: 896, sm: 931, md: 483 },
-  signals: { base: 1217, sm: 751, md: 811, lg: 999, xl: 1165 },
+  signals: { base: 1217, sm: 751, md: 811, lg: 861, xl: 989 },
   robot: { base: 1895, sm: 2116, md: 1333, lg: 1461, xl: 943 },
   datasheet: { base: 2333, sm: 2057, lg: 1461 },
 };
