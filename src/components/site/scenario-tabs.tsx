@@ -20,8 +20,10 @@ const WeatherStation = lazy(() =>
     default: m.WeatherStation,
   })),
 );
-const SignalsBench = lazy(() =>
-  import("@/components/site/signals-bench").then((m) => ({ default: m.SignalsBench })),
+const SignalAnalyzer = lazy(() =>
+  import("@/registry/benchcn/blocks/signal-analyzer/signal-analyzer").then((m) => ({
+    default: m.SignalAnalyzer,
+  })),
 );
 const PinoutHeaderDemo = lazy(() =>
   import("@/components/demos/pinout-header-demo").then((m) => ({ default: m.PinoutHeaderDemo })),
@@ -47,7 +49,11 @@ const SCENARIOS = [
     label: "Weather station",
     blurb: "Climate tiles, dew point and pressure trend.",
   },
-  { id: "signals", label: "Signals", blurb: "A triggered scope, its spectrum and a decoded bus." },
+  {
+    id: "signals",
+    label: "Signal analyzer",
+    blurb: "One input on a scope, its spectrum and a waterfall.",
+  },
   {
     id: "robot",
     label: "Robot",
@@ -62,7 +68,7 @@ const PLACEHOLDERS: Record<ScenarioId, PlaceholderHeights> = {
   power: { base: 1648, sm: 1422, md: 1178, lg: 1122, xl: 916 },
   plant: { base: 1106, sm: 831, lg: 566 },
   weather: { base: 896, sm: 931, md: 483 },
-  signals: { base: 1322, sm: 1372, md: 1421, lg: 652, xl: 735 },
+  signals: { base: 1217, sm: 751, md: 811, lg: 999, xl: 1165 },
   robot: { base: 1895, sm: 2116, md: 1333, lg: 1461, xl: 943 },
   datasheet: { base: 2333, sm: 2057, lg: 1461 },
 };
@@ -114,7 +120,7 @@ export function ScenarioTabs(): ReactElement {
             {active === "power" ? <PowerBench key="power" /> : null}
             {active === "plant" ? <PlantMonitor key="plant" /> : null}
             {active === "weather" ? <WeatherStation key="weather" /> : null}
-            {active === "signals" ? <SignalsBench /> : null}
+            {active === "signals" ? <SignalAnalyzer key="signals" /> : null}
             {active === "robot" ? <Robot key="robot" /> : null}
             {active === "datasheet" ? (
               <div className="grid gap-4 *:min-w-0 lg:grid-cols-2">
