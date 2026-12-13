@@ -148,6 +148,23 @@
     },
     {
       "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+      "name": "spectrum-math",
+      "type": "registry:lib",
+      "title": "Spectrum maths",
+      "description": "FFT maths shared by the spectrum analyzer and the spectrogram: a radix-2 FFT, cosine-sum windows, power averaging, peak search, THD, SNR and SINAD, and linear and log frequency axes with round ticks.",
+      "files": [
+        {
+          "path": "registry/benchcn/lib/spectrum-math.ts",
+          "type": "registry:lib"
+        }
+      ],
+      "categories": [
+        "data"
+      ],
+      "docs": "https://nathan-abela.github.io/benchcn/docs/components/spectrum-analyzer"
+    },
+    {
+      "$schema": "https://ui.shadcn.com/schema/registry-item.json",
       "name": "use-canvas",
       "type": "registry:hook",
       "title": "useCanvas",
@@ -575,10 +592,6 @@
           "path": "registry/benchcn/ui/spectrum-analyzer/spectrum-analyzer.tsx",
           "type": "registry:ui",
           "target": "components/ui/spectrum-analyzer.tsx"
-        },
-        {
-          "path": "registry/benchcn/lib/spectrum-math.ts",
-          "type": "registry:lib"
         }
       ],
       "registryDependencies": [
@@ -586,7 +599,8 @@
         "@benchcn/tokens",
         "@benchcn/instrument",
         "@benchcn/units",
-        "@benchcn/use-canvas"
+        "@benchcn/use-canvas",
+        "@benchcn/spectrum-math"
       ],
       "categories": [
         "signals"

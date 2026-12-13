@@ -135,6 +135,16 @@ export const registry: RegistryItem[] = [
     docs: docsUrl("hooks"),
   },
   {
+    name: "spectrum-math",
+    type: "registry:lib",
+    title: "Spectrum maths",
+    description:
+      "FFT maths shared by the spectrum analyzer and the spectrogram: a radix-2 FFT, cosine-sum windows, power averaging, peak search, THD, SNR and SINAD, and linear and log frequency axes with round ticks.",
+    files: [{ path: "registry/benchcn/lib/spectrum-math.ts", type: "registry:lib" }],
+    categories: ["data"],
+    docs: docsUrl("components/spectrum-analyzer"),
+  },
+  {
     name: "use-canvas",
     type: "registry:hook",
     title: "useCanvas",
@@ -371,7 +381,6 @@ export const registry: RegistryItem[] = [
         path: "registry/benchcn/ui/spectrum-analyzer/spectrum-analyzer.tsx",
         type: "registry:ui",
       },
-      { path: "registry/benchcn/lib/spectrum-math.ts", type: "registry:lib" },
     ],
     registryDependencies: [
       "button",
@@ -379,6 +388,7 @@ export const registry: RegistryItem[] = [
       `${ns}/instrument`,
       `${ns}/units`,
       `${ns}/use-canvas`,
+      `${ns}/spectrum-math`,
     ],
     categories: ["signals"],
     docs: docsUrl("components/spectrum-analyzer"),

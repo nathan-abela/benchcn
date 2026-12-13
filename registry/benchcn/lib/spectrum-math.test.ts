@@ -16,6 +16,7 @@ import {
   nearestPowerOfTwo,
   noiseBandwidth,
   powerToDb,
+  resolveSpan,
   type WindowFunction,
   windowCoefficients,
   zoomSpan,
@@ -483,6 +484,33 @@ describe("frequency scale", () => {
 
     // #then
     expect(frequency).toBeCloseTo(440, 9);
+  });
+});
+
+describe("resolveSpan", () => {
+  it("should run from 0 Hz to half the sample rate when nothing is asked for", () => {
+    // #when / #then
+    expect(resolveSpan(48_000, 4096, "linear")).toEqual({ min: 0, max: 24_000 });
+  });
+
+  it("should start a log axis at the first bin", () => {
+    // #when / #then
+    expect(resolveSpan(48_000, 4800, "log").min).toBe(10);
+  });
+
+  it("should keep the frequencies it is given", () => {
+    // #when / #then
+    expect(resolveSpan(48_000, 4096, "log", 20, 20_000)).toEqual({ min: 20, max: 20_000 });
+  });
+
+  it("should cut a span back to half the sample rate", () => {
+    // #when / #then
+    expect(resolveSpan(48_000, 4096, "linear", 0, 96_000).max).toBe(24_000);
+  });
+
+  it("should stay one bin wide when the frequencies are the wrong way round", () => {
+    // #when / #then
+    expect(resolveSpan(48_000, 4800, "linear", 5000, 1000)).toEqual({ min: 990, max: 1000 });
   });
 });
 

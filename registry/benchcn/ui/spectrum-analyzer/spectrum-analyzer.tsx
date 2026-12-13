@@ -49,6 +49,7 @@ import {
   nearestPowerOfTwo,
   noiseBandwidth,
   powerToDb,
+  resolveSpan,
   type SpectrumMeasurements,
   type SpectrumProcessor,
   type WindowFunction,
@@ -238,21 +239,6 @@ function clamp(value: number, min: number, max: number): number {
 
 function narrowestSpan(sampleRate: number, fftSize: number): number {
   return (MIN_BINS_ON_SCREEN * sampleRate) / fftSize;
-}
-
-function resolveSpan(
-  sampleRate: number,
-  fftSize: number,
-  scale: FrequencyScale,
-  minFrequency: number | undefined,
-  maxFrequency: number | undefined,
-): FrequencySpan {
-  const resolution = sampleRate / fftSize;
-  const nyquist = sampleRate / 2;
-  // A log axis has no zero, so it starts at the first bin.
-  const floor = scale === "log" ? resolution : 0;
-  const max = clamp(maxFrequency ?? nyquist, floor + resolution, nyquist);
-  return { min: clamp(minFrequency ?? floor, floor, max - resolution), max };
 }
 
 /** The peaks the table lists and the screen numbers: the strongest few, in order of frequency. */

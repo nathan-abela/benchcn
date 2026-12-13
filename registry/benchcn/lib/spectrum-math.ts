@@ -1,6 +1,7 @@
-// benchcn.dev · spectrum-analyzer
-// The maths behind the spectrum analyzer: window functions, a radix-2 FFT, power averaging, peak
-// search and the tone measurements (THD, SNR, SINAD). No DOM, so it is tested on its own.
+// benchcn.dev · spectrum-math
+// The maths behind the spectrum analyzer and the spectrogram: window functions, a radix-2 FFT,
+// power averaging, peak search, the tone measurements (THD, SNR, SINAD) and the frequency axis.
+// No DOM, so it is tested on its own.
 //
 // Window coefficients, each checked against the document named.
 // Hamming and the 4-term, -92 dB Blackman-Harris: F. J. Harris, "On the use of windows for
@@ -449,6 +450,25 @@ export function fractionToFrequency(
 }
 
 export type FrequencySpan = { min: number; max: number };
+
+/**
+ * The span a screen shows when nothing is zoomed: `minFrequency` to `maxFrequency`, cut back to
+ * what the FFT resolves and kept at least one bin wide.
+ */
+export function resolveSpan(
+  sampleRate: number,
+  fftSize: number,
+  scale: FrequencyScale,
+  minFrequency?: number,
+  maxFrequency?: number,
+): FrequencySpan {
+  const resolution = sampleRate / fftSize;
+  const nyquist = sampleRate / 2;
+  // A log axis has no zero, so it starts at the first bin.
+  const floor = scale === "log" ? resolution : 0;
+  const max = Math.min(nyquist, Math.max(floor + resolution, maxFrequency ?? nyquist));
+  return { min: Math.min(max - resolution, Math.max(floor, minFrequency ?? floor)), max };
+}
 
 /**
  * Stretches a span about one of its frequencies, which keeps its place on the screen. A factor
