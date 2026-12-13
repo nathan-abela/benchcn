@@ -1,6 +1,7 @@
 import { type ReactElement, useMemo, useState } from "react";
 
 import { Button } from "@/components/ui/button";
+import { FOCUSABLE_DISABLED } from "@/registry/benchcn/lib/instrument";
 import { createMockDevice } from "@/registry/benchcn/lib/mock-device";
 import type { FrequencyScale, WindowFunction } from "@/registry/benchcn/lib/spectrum-math";
 import {
@@ -110,6 +111,9 @@ export function SpectrumAnalyzerDemo(): ReactElement {
               variant="outline"
               size="icon-sm"
               aria-label="Fewer averages"
+              disabled={averages <= 1}
+              focusableWhenDisabled
+              className={FOCUSABLE_DISABLED}
               onClick={() => setAverages((n) => Math.max(1, n / 2))}
             >
               −
@@ -118,6 +122,9 @@ export function SpectrumAnalyzerDemo(): ReactElement {
               variant="outline"
               size="icon-sm"
               aria-label="More averages"
+              disabled={averages >= MAX_AVERAGES}
+              focusableWhenDisabled
+              className={FOCUSABLE_DISABLED}
               onClick={() => setAverages((n) => Math.min(MAX_AVERAGES, n * 2))}
             >
               +

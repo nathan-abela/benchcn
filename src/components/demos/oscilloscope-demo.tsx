@@ -1,6 +1,7 @@
 import { type ReactElement, type ReactNode, useMemo, useState } from "react";
 
 import { Button } from "@/components/ui/button";
+import { FOCUSABLE_DISABLED } from "@/registry/benchcn/lib/instrument";
 import { createMockDevice } from "@/registry/benchcn/lib/mock-device";
 import { formatSi, stepValue } from "@/registry/benchcn/lib/units";
 import {
@@ -12,6 +13,8 @@ import {
 const BUFFER = 8192;
 const MIN_TIMEBASE = 0.00001;
 const MAX_TIMEBASE = 0.01;
+const MIN_VOLTS_PER_DIV = 0.01;
+const MAX_VOLTS_PER_DIV = 5;
 
 type Cursors = NonNullable<OscilloscopeProps["cursors"]>;
 
@@ -59,6 +62,9 @@ export function OscilloscopeDemo(): ReactElement {
             variant="outline"
             size="icon-sm"
             aria-label="Slower"
+            disabled={timebase >= MAX_TIMEBASE}
+            focusableWhenDisabled
+            className={FOCUSABLE_DISABLED}
             onClick={() => changeTimebase(1)}
           >
             −
@@ -67,6 +73,9 @@ export function OscilloscopeDemo(): ReactElement {
             variant="outline"
             size="icon-sm"
             aria-label="Faster"
+            disabled={timebase <= MIN_TIMEBASE}
+            focusableWhenDisabled
+            className={FOCUSABLE_DISABLED}
             onClick={() => changeTimebase(-1)}
           >
             +
@@ -77,7 +86,10 @@ export function OscilloscopeDemo(): ReactElement {
             variant="outline"
             size="icon-sm"
             aria-label="Coarser"
-            onClick={() => setVoltsPerDiv((v) => Math.min(5, stepValue(v, 1)))}
+            disabled={voltsPerDiv >= MAX_VOLTS_PER_DIV}
+            focusableWhenDisabled
+            className={FOCUSABLE_DISABLED}
+            onClick={() => setVoltsPerDiv((v) => Math.min(MAX_VOLTS_PER_DIV, stepValue(v, 1)))}
           >
             −
           </Button>
@@ -85,7 +97,10 @@ export function OscilloscopeDemo(): ReactElement {
             variant="outline"
             size="icon-sm"
             aria-label="Finer"
-            onClick={() => setVoltsPerDiv((v) => Math.max(0.01, stepValue(v, -1)))}
+            disabled={voltsPerDiv <= MIN_VOLTS_PER_DIV}
+            focusableWhenDisabled
+            className={FOCUSABLE_DISABLED}
+            onClick={() => setVoltsPerDiv((v) => Math.max(MIN_VOLTS_PER_DIV, stepValue(v, -1)))}
           >
             +
           </Button>
