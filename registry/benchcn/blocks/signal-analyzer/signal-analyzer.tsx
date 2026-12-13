@@ -140,7 +140,8 @@ function Panel({
       data-slot="signal-analyzer"
       data-layout={layout}
       className={cn(
-        "bg-background text-foreground flex flex-col gap-4",
+        // The columns follow the width the block is given, not the width of the window.
+        "bg-background text-foreground @container flex flex-col gap-4",
         kiosk && "h-[480px] w-[800px] overflow-hidden p-4",
         className,
       )}
@@ -165,7 +166,7 @@ function Panel({
       <div
         className={cn(
           "grid gap-4 *:min-w-0",
-          kiosk ? "min-h-0 flex-1 grid-cols-2 grid-rows-[3fr_2fr]" : "lg:grid-cols-2",
+          kiosk ? "min-h-0 flex-1 grid-cols-2 grid-rows-[3fr_2fr]" : "@xl:grid-cols-2",
         )}
       >
         <Scope.Root
@@ -230,14 +231,14 @@ function Panel({
           reference={reference}
           orientation="horizontal"
           running={running}
-          className={cn(card, kiosk ? "col-span-2" : "lg:col-span-2")}
+          className={cn(card, kiosk ? "col-span-2" : "@xl:col-span-2")}
         >
           {kiosk ? null : (
             <Heading label="Waterfall">
               <Waterfall.Status />
             </Heading>
           )}
-          <Waterfall.Screen className={screen ?? "lg:aspect-[3/1]"} />
+          <Waterfall.Screen className={screen ?? "@xl:aspect-[3/1]"} />
           {kiosk ? null : (
             <>
               <Waterfall.Legend />
