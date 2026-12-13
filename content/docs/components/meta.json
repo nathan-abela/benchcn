@@ -30,6 +30,7 @@
     "---Signals---",
     "logic-analyzer",
     "oscilloscope",
+    "spectrogram",
     "spectrum-analyzer",
     "strip-chart",
     "---Comms---",

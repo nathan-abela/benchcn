@@ -31,6 +31,7 @@ import serialConsoleSource from "./serial-console-demo.tsx?raw";
 import setpointInputSource from "./setpoint-input-demo.tsx?raw";
 import sevenSegmentSource from "./seven-segment-demo.tsx?raw";
 import signalStrengthSource from "./signal-strength-demo.tsx?raw";
+import spectrogramSource from "./spectrogram-demo.tsx?raw";
 import spectrumAnalyzerSource from "./spectrum-analyzer-demo.tsx?raw";
 import statusLedSource from "./status-led-demo.tsx?raw";
 import stripChartSource from "./strip-chart-demo.tsx?raw";
@@ -58,6 +59,13 @@ export const demos: Record<string, Demo> = {
     ),
     source: spectrumAnalyzerSource,
     placeholder: { base: 848, sm: 904, md: 833, lg: 962, xl: 939 },
+  },
+  spectrogram: {
+    component: lazy(() =>
+      import("./spectrogram-demo").then((m) => ({ default: m.SpectrogramDemo })),
+    ),
+    source: spectrogramSource,
+    placeholder: { base: 523, sm: 661, md: 558, lg: 701, xl: 678 },
   },
   "logic-analyzer": {
     component: lazy(() =>

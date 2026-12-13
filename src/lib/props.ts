@@ -950,6 +950,66 @@ export const props: Record<string, PropsDoc> = {
       default: '["frequency", "level", "thd", "snr", "sinad"]',
     },
   },
+  spectrogram: {
+    data: {
+      type: "ArrayLike<number> | () => ArrayLike<number>",
+      description:
+        "Samples, newest last, at least `fftSize` of them. Pass a function and the spectrogram pulls fresh samples for every row without re-rendering.",
+      required: true,
+    },
+    sampleRate: { type: "number", description: "Samples per second.", required: true },
+    unit: {
+      type: "string",
+      description:
+        "Unit of the samples. Levels are decibels relative to 1 of it RMS, so volts read in dBV.",
+      default: '"V"',
+    },
+    fftSize: {
+      type: "number",
+      description:
+        "FFT length in samples, rounded to a power of two from 64 to 65536. Longer resolves closer tones and follows changes more slowly.",
+      default: "2048",
+    },
+    window: {
+      type: '"hann" | "hamming" | "blackman-harris" | "flat-top" | "rectangular"',
+      description: "Hann for general use, Blackman-Harris to see small tones beside large ones.",
+      default: '"hann"',
+    },
+    frequencyScale: { type: '"linear" | "log"', description: "", default: '"linear"' },
+    minFrequency: {
+      type: "number",
+      description: "Left edge of the screen in hertz.",
+      default: "0, or one bin on a log axis",
+    },
+    maxFrequency: {
+      type: "number",
+      description: "Right edge of the screen in hertz.",
+      default: "half the sample rate",
+    },
+    reference: {
+      type: "number",
+      description: "Level at the top of the colour map, in decibels.",
+      default: "0",
+    },
+    range: {
+      type: "number",
+      description: "Decibels the colour map covers below `reference`.",
+      default: "80",
+    },
+    seconds: {
+      type: "number",
+      description: "Seconds of history the screen holds, newest on top.",
+      default: "10",
+    },
+    colorMap: {
+      type: '"inferno" | "viridis" | string[]',
+      description:
+        "A named map, or your own `#rrggbb` stops, evenly spaced from the lowest level to the highest.",
+      default: '"inferno"',
+    },
+    running: { type: "boolean", description: "Stop freezes the display.", default: "true" },
+    title: { type: "ReactNode", description: "Header label.", default: '"Spectrogram"' },
+  },
   "spectrum-analyzer-channel": {
     id: { type: "string", description: "Unique channel id.", required: true },
     data: {

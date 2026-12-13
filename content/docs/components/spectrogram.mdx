@@ -1,0 +1,162 @@
+---
+title: Spectrogram
+description: Working spectrogram for sampled waveforms with a scrolling waterfall of FFT sweeps, inferno and viridis colour maps, a linear or log frequency axis, a colour scale in decibels, and a cursor that reads frequency, time and level.
+---
+
+<ComponentPreview name="spectrogram" />
+
+The newest sweep is the top row and older ones move down, so the swept tone draws where it has been over the last ten seconds. Click or drag on the screen to place the cursor and read the frequency, level and time under it. Switch to the square wave and its harmonics arrive as a new set of lines under the old signal. A shorter FFT follows the sweep more closely in time and draws it wider in frequency.
+
+## Installation
+
+<InstallTabs item="spectrogram" />
+
+## Usage
+
+Each row is one FFT of the newest `fftSize` samples. Pass `data` as a function and the spectrogram pulls fresh samples for every row without re-rendering React.
+
+```tsx
+import { createMockDevice } from "@/lib/mock-device";
+import { Spectrogram } from "@/components/ui/spectrogram";
+
+const device = createMockDevice();
+const sampleRate = 50_000;
+const n = 2048;
+
+export function Sweep() {
+  return (
+    <Spectrogram
+      data={() => device.waveform("ch5", Date.now() - (n / sampleRate) * 1000, n, sampleRate)}
+      sampleRate={sampleRate}
+      fftSize={n}
+      maxFrequency={20_000}
+    />
+  );
+}
+```
+
+With real hardware, keep a ring buffer for the channel and feed it `block` messages from a source:
+
+```tsx
+import { useRingBuffer } from "@/hooks/use-ring-buffer";
+import { useWebSocketSource } from "@/hooks/use-websocket-source";
+
+const source = useWebSocketSource("ws://scope.local/ws");
+const ch1 = useRingBuffer(source.store, "ch1", { capacity: 65_536 });
+
+<Spectrogram data={() => ch1.buffer.tail(2048).values} sampleRate={ch1.sampleRate} />;
+```
+
+The status reads Waiting until the buffer holds `fftSize` samples.
+
+## Anatomy
+
+```tsx
+import { Waterfall } from "@/components/ui/spectrogram";
+
+<Waterfall.Root data={data} sampleRate={48_000} colorMap="viridis">
+  <Waterfall.Status />
+  <Waterfall.Screen />
+  <Waterfall.Legend />
+  <Waterfall.Readout />
+  <Waterfall.Cursor />
+</Waterfall.Root>;
+```
+
+`Spectrogram` is `Waterfall.Root` with the bezel, a header, the screen, the colour scale, the readout and the cursor readout. Use the parts when the waterfall sits inside your own panel.
+
+## Props
+
+<PropsTable of="spectrogram" />
+
+## How the waterfall is read
+
+Frequency runs left to right and time runs down, with the newest row at the top and the oldest, `seconds` ago, at the bottom. A row is added sixty times a second, or less often when `seconds` would need more than 512 rows. Ten seconds is 512 rows of 19.5 ms. An FFT longer than 8192 samples keeps fewer rows, which holds the history to 8 MB.
+
+Colour is level. Levels are RMS, in decibels relative to 1 of `unit`, the same as on the [spectrum analyzer](/docs/components/spectrum-analyzer). `reference` is painted in the brightest colour and `reference - range` in the darkest, and anything outside stays at the nearest end. Each pixel column shows the highest level of the bins inside it, so a narrow tone keeps its colour however many bins share the column.
+
+Rows are only measured while the spectrogram is running and on screen. A sweep that arrives late fills the rows it missed for up to half a second. After a longer pause those rows stay empty, so a stop reads as a gap and not as a signal that held still.
+
+Changing `fftSize`, `window`, `sampleRate` or `seconds` starts the waterfall again, since old rows cannot share a screen with new ones.
+
+## Examples
+
+### Time against frequency
+
+A row cannot be sharper in time than the samples it was made from. Capture in the readout is that length, `fftSize / sampleRate`, and RBW is the width of the line a steady tone draws. Halving `fftSize` halves Capture and doubles RBW. Use a short FFT for signals that move quickly and a long one to separate tones that sit close together.
+
+```tsx
+<Spectrogram data={data} sampleRate={48_000} fftSize={512} />
+```
+
+### Setting the levels
+
+Set `reference` a little above the strongest tone and `range` so the noise floor lands near the dark end. Too wide a range washes the picture out, and too narrow a range hides everything but the peaks.
+
+```tsx
+<Spectrogram data={data} sampleRate={48_000} reference={10} range={60} />
+```
+
+### Colour maps
+
+`inferno` runs from black to pale yellow and suits the dark screen. `viridis` runs from purple through green to yellow. Both are [perceptually uniform](https://bids.github.io/colormap/), so equal steps in level look like equal steps in colour, and both were designed to stay readable with the common forms of colour blindness. They are the matplotlib maps by Nathaniel J. Smith, Stefan van der Walt and Eric Firing, [released under CC0](https://github.com/BIDS/colormap), sampled from [matplotlib's tables](https://github.com/matplotlib/matplotlib/blob/v3.10.0/lib/matplotlib/_cm_listed.py).
+
+```tsx
+<Spectrogram data={data} sampleRate={48_000} colorMap="viridis" />
+```
+
+For your own map, pass two or more `#rrggbb` stops from the lowest level to the highest. They are spaced evenly and blended in a straight line.
+
+```tsx
+<Spectrogram
+  data={data}
+  sampleRate={48_000}
+  colorMap={["#000000", "#0b3d2e", "#3ddc97", "#f5fff0"]}
+/>
+```
+
+### Log axis for audio
+
+```tsx
+<Spectrogram
+  data={data}
+  sampleRate={48_000}
+  frequencyScale="log"
+  minFrequency={20}
+  maxFrequency={20_000}
+/>
+```
+
+### A longer history
+
+```tsx
+<Spectrogram data={data} sampleRate={48_000} seconds={60} />
+```
+
+## Theming
+
+The bezel, labels and readouts use shadcn tokens. The screen is always dark and shares `--scope-screen` with the oscilloscope. The colour map does not follow the theme, because its colours stand for levels. The scale under the screen is drawn from the same stops as the waterfall.
+
+## Accessibility
+
+The canvas is decorative. A visually hidden sentence next to it names the strongest tone of the newest row, and the cursor readout is real text updated ten times a second. Until the cursor is placed it reads that strongest tone. The colour scale gives its two ends as text.
+
+| Interaction                  | Result                                             |
+| ---------------------------- | -------------------------------------------------- |
+| Click or drag on the screen  | Places the cursor                                  |
+| Left and Right on the cursor | Move it half a percent of the screen in frequency  |
+| Up and Down on the cursor    | Move it half a percent of the screen in time       |
+| Home or End on the cursor    | Send it to the edge of the span                    |
+| Escape on the cursor         | Removes it, and the readout follows the peak again |
+
+The cursor is a focusable slider that announces its reading, for example "Cursor, 3.00 kHz, 2.40 s ago, -42.1 dBV". Focus moves to it on a click, so the arrow keys can finish the job. On a touch screen a tap places it, and vertical swipes over the screen still scroll the page.
+
+Under `prefers-reduced-motion` the waterfall moves four times a second.
+
+## Ask your agent
+
+<AgentPrompt item="spectrogram">
+  Use one Spectrogram per signal and pass the true sample rate. Keep at least fftSize samples in the
+  buffer, set reference a little above the strongest tone and range so the noise floor sits near the
+  dark end, and shorten fftSize when the signal moves quickly. The newest row is at the top.
+</AgentPrompt>

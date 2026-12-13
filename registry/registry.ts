@@ -394,6 +394,27 @@ export const registry: RegistryItem[] = [
     docs: docsUrl("components/spectrum-analyzer"),
   },
   {
+    name: "spectrogram",
+    type: "registry:ui",
+    title: "Spectrogram",
+    description:
+      "Working spectrogram for sampled waveforms: a waterfall of FFT sweeps with the newest on top, viridis and inferno colour maps or your own, a linear or log frequency axis, a time axis, a colour scale in decibels, and a cursor that reads frequency, time and level.",
+    files: [
+      { path: "registry/benchcn/ui/spectrogram/spectrogram.tsx", type: "registry:ui" },
+      { path: "registry/benchcn/lib/spectrogram-math.ts", type: "registry:lib" },
+      { path: "registry/benchcn/lib/color-maps.ts", type: "registry:lib" },
+    ],
+    registryDependencies: [
+      `${ns}/tokens`,
+      `${ns}/instrument`,
+      `${ns}/units`,
+      `${ns}/use-canvas`,
+      `${ns}/spectrum-math`,
+    ],
+    categories: ["signals"],
+    docs: docsUrl("components/spectrogram"),
+  },
+  {
     name: "logic-analyzer",
     type: "registry:ui",
     title: "Logic analyzer",
