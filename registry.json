@@ -1346,6 +1346,35 @@
     },
     {
       "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+      "name": "signal-analyzer",
+      "type": "registry:block",
+      "title": "Signal analyzer",
+      "description": "Signal dashboard block: one sampled input on a triggered oscilloscope, a spectrum analyzer and a waterfall, all reading the same samples and held by one Run and Stop, with a kiosk layout for 800x480 screens.",
+      "files": [
+        {
+          "path": "registry/benchcn/blocks/signal-analyzer/signal-analyzer.tsx",
+          "type": "registry:component"
+        }
+      ],
+      "registryDependencies": [
+        "button",
+        "@benchcn/mock-device",
+        "@benchcn/source-store",
+        "@benchcn/use-ring-buffer",
+        "@benchcn/instrument",
+        "@benchcn/units",
+        "@benchcn/spectrum-math",
+        "@benchcn/oscilloscope",
+        "@benchcn/spectrum-analyzer",
+        "@benchcn/spectrogram"
+      ],
+      "categories": [
+        "blocks"
+      ],
+      "docs": "https://nathan-abela.github.io/benchcn/docs/blocks/signal-analyzer"
+    },
+    {
+      "$schema": "https://ui.shadcn.com/schema/registry-item.json",
       "name": "weather-station",
       "type": "registry:block",
       "title": "Weather station",

@@ -846,6 +846,33 @@ export const registry: RegistryItem[] = [
     docs: docsUrl("blocks/robot"),
   },
   {
+    name: "signal-analyzer",
+    type: "registry:block",
+    title: "Signal analyzer",
+    description:
+      "Signal dashboard block: one sampled input on a triggered oscilloscope, a spectrum analyzer and a waterfall, all reading the same samples and held by one Run and Stop, with a kiosk layout for 800x480 screens.",
+    files: [
+      {
+        path: "registry/benchcn/blocks/signal-analyzer/signal-analyzer.tsx",
+        type: "registry:component",
+      },
+    ],
+    registryDependencies: [
+      "button",
+      `${ns}/mock-device`,
+      `${ns}/source-store`,
+      `${ns}/use-ring-buffer`,
+      `${ns}/instrument`,
+      `${ns}/units`,
+      `${ns}/spectrum-math`,
+      `${ns}/oscilloscope`,
+      `${ns}/spectrum-analyzer`,
+      `${ns}/spectrogram`,
+    ],
+    categories: ["blocks"],
+    docs: docsUrl("blocks/signal-analyzer"),
+  },
+  {
     name: "weather-station",
     type: "registry:block",
     title: "Weather station",

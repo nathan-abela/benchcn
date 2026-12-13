@@ -30,6 +30,7 @@ import sensorTileSource from "./sensor-tile-demo.tsx?raw";
 import serialConsoleSource from "./serial-console-demo.tsx?raw";
 import setpointInputSource from "./setpoint-input-demo.tsx?raw";
 import sevenSegmentSource from "./seven-segment-demo.tsx?raw";
+import signalAnalyzerSource from "./signal-analyzer-demo.tsx?raw";
 import signalStrengthSource from "./signal-strength-demo.tsx?raw";
 import spectrogramSource from "./spectrogram-demo.tsx?raw";
 import spectrumAnalyzerSource from "./spectrum-analyzer-demo.tsx?raw";
@@ -265,6 +266,13 @@ export const demos: Record<string, Demo> = {
     ),
     source: plantMonitorSource,
     placeholder: { base: 1099, sm: 831, lg: 566 },
+  },
+  "signal-analyzer": {
+    component: lazy(() =>
+      import("./signal-analyzer-demo").then((m) => ({ default: m.SignalAnalyzerDemo })),
+    ),
+    source: signalAnalyzerSource,
+    placeholder: { base: 1157, sm: 1711, md: 1336, lg: 766, xl: 767 },
   },
   "weather-station": {
     component: lazy(() =>

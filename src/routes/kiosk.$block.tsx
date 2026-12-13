@@ -4,12 +4,14 @@ import type { ReactElement } from "react";
 import { PlantMonitor } from "@/registry/benchcn/blocks/plant-monitor/plant-monitor";
 import { PowerBench } from "@/registry/benchcn/blocks/power-bench/power-bench";
 import { Robot } from "@/registry/benchcn/blocks/robot/robot";
+import { SignalAnalyzer } from "@/registry/benchcn/blocks/signal-analyzer/signal-analyzer";
 import { WeatherStation } from "@/registry/benchcn/blocks/weather-station/weather-station";
 
 const BLOCKS = {
   "plant-monitor": PlantMonitor,
   "power-bench": PowerBench,
   robot: Robot,
+  "signal-analyzer": SignalAnalyzer,
   "weather-station": WeatherStation,
 } as const;
 

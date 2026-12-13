@@ -1,0 +1,69 @@
+---
+title: Signal analyzer
+description: One sampled input seen three ways, on a triggered oscilloscope, a spectrum analyzer and a waterfall, all reading the same samples and held by one Run and Stop.
+---
+
+<ComponentPreview name="signal-analyzer" />
+
+The mock input is a sine that sweeps between 2 kHz and 10 kHz every six seconds. On the scope the wave stretches and tightens, on the spectrum the peak walks from side to side, and the waterfall draws where it has been over the last ten seconds. Press Stop and all three hold the same moment. Drag the trigger level on the scope, drag across the spectrum to zoom into a band, or click the waterfall to read the frequency, level and time under the cursor.
+
+## Installation
+
+<InstallTabs item="signal-analyzer" />
+
+This installs the block and every component it uses.
+
+## Usage
+
+```tsx
+import { SignalAnalyzer } from "@/components/signal-analyzer";
+
+<SignalAnalyzer />;
+```
+
+With hardware, pass any source handle and the id of the waveform channel. Set the scope and the span to suit the signal:
+
+```tsx
+import { useWebSocketSource } from "@/hooks/use-websocket-source";
+
+const source = useWebSocketSource("ws://scope.local/ws");
+
+<SignalAnalyzer
+  source={source}
+  channels={{ signal: "ch1" }}
+  timebase={0.001}
+  voltsPerDiv={1}
+  maxFrequency={5000}
+/>;
+```
+
+The block keeps the last 65536 samples of the channel in a ring buffer, and each screen reads the newest of them on every frame. The spectrum and the waterfall read Waiting until the buffer holds `fftSize` samples.
+
+## Props
+
+| Prop           | Type                  | Default             | Meaning                                                             |
+| -------------- | --------------------- | ------------------- | ------------------------------------------------------------------- |
+| `source`       | `SourceHandle`        | its own mock        | A source whose device sends `block` messages for the channel        |
+| `title`        | `string`              | `"Signal analyzer"` |                                                                     |
+| `layout`       | `"grid" \| "kiosk"`   | `"grid"`            | Kiosk fills 800×480 with the three screens and no readouts          |
+| `channels`     | `Partial<{ signal }>` | `ch5`               | Channel id of the waveform on your device                           |
+| `timebase`     | `number`              | `0.0001`            | Seconds per division on the scope                                   |
+| `voltsPerDiv`  | `number`              | `0.5`               |                                                                     |
+| `fftSize`      | `number`              | `4096`              | FFT length of the spectrum and the waterfall, in samples            |
+| `maxFrequency` | `number`              | `20000`             | High end of both frequency axes, up to half the sample rate         |
+| `reference`    | `number`              | `0`                 | Level at the top of the spectrum and of the colour map, in decibels |
+
+Everything else each instrument can do is in the block's source, which is yours to edit. See the [oscilloscope](/docs/components/oscilloscope), the [spectrum analyzer](/docs/components/spectrum-analyzer) and the [spectrogram](/docs/components/spectrogram).
+
+## Firmware
+
+The device sends the waveform as `block` messages: the channel id in `ch`, evenly spaced samples in `vs` and their sample rate in `sr`. Send blocks back to back so the buffer has no holes, and often enough to keep it fresh, since every screen draws whatever the buffer holds. See the [wire protocol](/docs/wire-protocol).
+
+## Ask your agent
+
+<AgentPrompt item="signal-analyzer">
+  Start from SignalAnalyzer with the mock, then pass the real source and the waveform channel id
+  with the channels prop. Set timebase and voltsPerDiv to the signal, maxFrequency to the band of
+  interest and reference a little above the strongest tone. The device must send block messages with
+  the true sample rate.
+</AgentPrompt>
