@@ -1,11 +1,11 @@
 ---
 title: Spectrogram
-description: Working spectrogram for sampled waveforms with a scrolling waterfall of FFT sweeps, inferno and viridis colour maps, a linear or log frequency axis, a colour scale in decibels, and a cursor that reads frequency, time and level.
+description: Working spectrogram for sampled waveforms with a scrolling waterfall of FFT sweeps, time running down or across, inferno and viridis colour maps, a linear or log frequency axis, a colour scale in decibels, and a cursor that reads frequency, time and level.
 ---
 
 <ComponentPreview name="spectrogram" />
 
-The newest sweep is the top row and older ones move down, so the swept tone draws where it has been over the last ten seconds. Click or drag on the screen to place the cursor and read the frequency, level and time under it. Switch to the square wave and its harmonics arrive as a new set of lines under the old signal. A shorter FFT follows the sweep more closely in time and draws it wider in frequency.
+The newest sweep is the top row and older ones move down, so the swept tone draws where it has been over the last ten seconds. Click or drag on the screen to place the cursor and read the frequency, level and time under it. Switch to the square wave and its harmonics arrive as a new set of lines under the old signal. A shorter FFT follows the sweep more closely in time and draws it wider in frequency. Time across turns the screen, with the newest sweep on the right and frequency up the side.
 
 ## Installation
 
@@ -71,9 +71,9 @@ import { Waterfall } from "@/components/ui/spectrogram";
 
 ## How the waterfall is read
 
-Frequency runs left to right and time runs down, with the newest row at the top and the oldest, `seconds` ago, at the bottom. A row is added sixty times a second, or less often when `seconds` would need more than 512 rows. Ten seconds is 512 rows of 19.5 ms. An FFT longer than 8192 samples keeps fewer rows, which holds the history to 8 MB.
+Frequency runs left to right and time runs down, with the newest row at the top and the oldest, `seconds` ago, at the bottom. With `orientation="horizontal"` time runs left to right, ending in the newest row at the right edge, and frequency runs up the side. A row is added sixty times a second, or less often when `seconds` would need more than 512 rows. Ten seconds is 512 rows of 19.5 ms. An FFT longer than 8192 samples keeps fewer rows, which holds the history to 8 MB.
 
-Colour is level. Levels are RMS, in decibels relative to 1 of `unit`, the same as on the [spectrum analyzer](/docs/components/spectrum-analyzer). `reference` is painted in the brightest colour and `reference - range` in the darkest, and anything outside stays at the nearest end. Each pixel column shows the highest level of the bins inside it, so a narrow tone keeps its colour however many bins share the column.
+Colour is level. Levels are RMS, in decibels relative to 1 of `unit`, the same as on the [spectrum analyzer](/docs/components/spectrum-analyzer). `reference` is painted in the brightest colour and `reference - range` in the darkest, and anything outside stays at the nearest end. Each pixel along the frequency axis shows the highest level of the bins inside it, so a narrow tone keeps its colour however many bins share the pixel.
 
 Rows are only measured while the spectrogram is running and on screen. A sweep that arrives late fills the rows it missed for up to half a second. After a longer pause those rows stay empty, so a stop reads as a gap and not as a signal that held still.
 
@@ -127,6 +127,14 @@ For your own map, pass two or more `#rrggbb` stops from the lowest level to the 
 />
 ```
 
+### Time across
+
+The waterfall lines up under a [spectrum analyzer](/docs/components/spectrum-analyzer) with the same span. Audio and vibration work usually reads time left to right, the way the oscilloscope and the strip chart do.
+
+```tsx
+<Spectrogram data={data} sampleRate={48_000} orientation="horizontal" />
+```
+
 ### A longer history
 
 ```tsx
@@ -141,13 +149,14 @@ The bezel, labels and readouts use shadcn tokens. The screen is always dark and 
 
 The canvas is decorative. A visually hidden sentence next to it names the strongest tone of the newest row, and the cursor readout is real text updated ten times a second. Until the cursor is placed it reads that strongest tone. The colour scale gives its two ends as text.
 
-| Interaction                  | Result                                             |
-| ---------------------------- | -------------------------------------------------- |
-| Click or drag on the screen  | Places the cursor                                  |
-| Left and Right on the cursor | Move it half a percent of the screen in frequency  |
-| Up and Down on the cursor    | Move it half a percent of the screen in time       |
-| Home or End on the cursor    | Send it to the edge of the span                    |
-| Escape on the cursor         | Removes it, and the readout follows the peak again |
+| Interaction                 | Result                                                      |
+| --------------------------- | ----------------------------------------------------------- |
+| Click or drag on the screen | Places the cursor                                           |
+| Arrow keys on the cursor    | Move it half a percent of the screen the way the key points |
+| Home or End on the cursor   | Send it to the lowest or the highest frequency of the span  |
+| Escape on the cursor        | Removes it, and the readout follows the peak again          |
+
+On a vertical screen Left and Right move the cursor in frequency and Up and Down in time. On a horizontal one they swap.
 
 The cursor is a focusable slider that announces its reading, for example "Cursor, 3.00 kHz, 2.40 s ago, -42.1 dBV". Focus moves to it on a click, so the arrow keys can finish the job. On a touch screen a tap places it, and vertical swipes over the screen still scroll the page.
 
@@ -158,5 +167,6 @@ Under `prefers-reduced-motion` the waterfall moves four times a second.
 <AgentPrompt item="spectrogram">
   Use one Spectrogram per signal and pass the true sample rate. Keep at least fftSize samples in the
   buffer, set reference a little above the strongest tone and range so the noise floor sits near the
-  dark end, and shorten fftSize when the signal moves quickly. The newest row is at the top.
+  dark end, and shorten fftSize when the signal moves quickly. The newest row is at the top, or at
+  the right with orientation horizontal.
 </AgentPrompt>

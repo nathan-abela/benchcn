@@ -612,7 +612,7 @@
       "name": "spectrogram",
       "type": "registry:ui",
       "title": "Spectrogram",
-      "description": "Working spectrogram for sampled waveforms: a waterfall of FFT sweeps with the newest on top, viridis and inferno colour maps or your own, a linear or log frequency axis, a time axis, a colour scale in decibels, and a cursor that reads frequency, time and level.",
+      "description": "Working spectrogram for sampled waveforms: a waterfall of FFT sweeps with the newest on top or with time running across, viridis and inferno colour maps or your own, a linear or log frequency axis, a time axis, a colour scale in decibels, and a cursor that reads frequency, time and level.",
       "files": [
         {
           "path": "registry/benchcn/ui/spectrogram/spectrogram.tsx",

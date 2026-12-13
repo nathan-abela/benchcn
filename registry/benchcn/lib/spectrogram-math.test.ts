@@ -5,10 +5,12 @@ import {
   columnEdges,
   columnLevel,
   createSpectrogramHistory,
+  fromScreen,
   historyRows,
   paintRow,
   rowsDue,
   timeTicks,
+  toScreen,
 } from "./spectrogram-math";
 
 describe("historyRows", () => {
@@ -270,6 +272,36 @@ describe("paintRow", () => {
 
     // #then
     expect(Array.from(pixels)).toEqual([0, 0, 0, 0, 0, 0, 0, 0]);
+  });
+});
+
+describe("toScreen", () => {
+  it("should put the newest row on top of a vertical screen", () => {
+    // #when / #then
+    expect(toScreen({ frequency: 0.25, age: 0 }, "vertical")).toEqual({ x: 0.25, y: 0 });
+  });
+
+  it("should put the newest row on the right of a horizontal screen", () => {
+    // #when / #then
+    expect(toScreen({ frequency: 0.25, age: 0 }, "horizontal")).toEqual({ x: 1, y: 0.75 });
+  });
+
+  it("should put the highest frequency at the top of a horizontal screen", () => {
+    // #when / #then
+    expect(toScreen({ frequency: 1, age: 1 }, "horizontal")).toEqual({ x: 0, y: 0 });
+  });
+});
+
+describe("fromScreen", () => {
+  it.each(["vertical", "horizontal"] as const)("should undo toScreen on a %s screen", (way) => {
+    // #given
+    const point = { frequency: 0.25, age: 0.75 };
+
+    // #when
+    const back = fromScreen(toScreen(point, way), way);
+
+    // #then
+    expect(back).toEqual(point);
   });
 });
 

@@ -4,7 +4,10 @@ import { Button } from "@/components/ui/button";
 import type { ColorMapName } from "@/registry/benchcn/lib/color-maps";
 import { createMockDevice } from "@/registry/benchcn/lib/mock-device";
 import type { FrequencyScale } from "@/registry/benchcn/lib/spectrum-math";
-import { Spectrogram } from "@/registry/benchcn/ui/spectrogram/spectrogram";
+import {
+  Spectrogram,
+  type SpectrogramOrientation,
+} from "@/registry/benchcn/ui/spectrogram/spectrogram";
 
 const SAMPLE_RATE = 50_000;
 const MIN_FFT_SIZE = 256;
@@ -27,6 +30,7 @@ export function SpectrogramDemo(): ReactElement {
   const [fftSize, setFftSize] = useState(2048);
   const [frequencyScale, setFrequencyScale] = useState<FrequencyScale>("linear");
   const [colorMap, setColorMap] = useState<ColorMapName>("inferno");
+  const [orientation, setOrientation] = useState<SpectrogramOrientation>("vertical");
   const [running, setRunning] = useState(true);
 
   // The mock waveforms are mathematically clean. Its noise channel gives them the floor a real
@@ -50,6 +54,7 @@ export function SpectrogramDemo(): ReactElement {
       reference={10}
       range={80}
       colorMap={colorMap}
+      orientation={orientation}
       running={running}
     >
       <div className="flex flex-wrap items-center gap-x-5 gap-y-3 border-t pt-3">
@@ -103,6 +108,13 @@ export function SpectrogramDemo(): ReactElement {
           onClick={() => setColorMap((map) => (map === "inferno" ? "viridis" : "inferno"))}
         >
           {COLOR_MAP_LABELS[colorMap]}
+        </Button>
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => setOrientation((way) => (way === "vertical" ? "horizontal" : "vertical"))}
+        >
+          {orientation === "vertical" ? "Time down" : "Time across"}
         </Button>
         <Button
           variant={running ? "outline" : "default"}

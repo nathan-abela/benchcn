@@ -978,12 +978,12 @@ export const props: Record<string, PropsDoc> = {
     frequencyScale: { type: '"linear" | "log"', description: "", default: '"linear"' },
     minFrequency: {
       type: "number",
-      description: "Left edge of the screen in hertz.",
+      description: "Low end of the frequency axis in hertz.",
       default: "0, or one bin on a log axis",
     },
     maxFrequency: {
       type: "number",
-      description: "Right edge of the screen in hertz.",
+      description: "High end of the frequency axis in hertz.",
       default: "half the sample rate",
     },
     reference: {
@@ -998,8 +998,14 @@ export const props: Record<string, PropsDoc> = {
     },
     seconds: {
       type: "number",
-      description: "Seconds of history the screen holds, newest on top.",
+      description: "Seconds of history the screen holds.",
       default: "10",
+    },
+    orientation: {
+      type: '"vertical" | "horizontal"',
+      description:
+        "`vertical` is a waterfall with frequency across and the newest row on top. `horizontal` runs time across with the newest on the right and frequency up the side.",
+      default: '"vertical"',
     },
     colorMap: {
       type: '"inferno" | "viridis" | string[]',

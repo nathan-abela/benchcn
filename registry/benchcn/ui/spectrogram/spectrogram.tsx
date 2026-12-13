@@ -1,7 +1,8 @@
 // benchcn.dev · spectrogram
-// A working spectrogram: a waterfall of FFT sweeps with the newest on top, painted through a
-// colour map, with a linear or log frequency axis, a time axis, a colour scale in decibels and a
-// cursor that reads frequency, time and level. Canvas 2D, drawn at device pixel ratio.
+// A working spectrogram: FFT sweeps painted through a colour map, as a waterfall with the newest
+// on top or with time running across, with a linear or log frequency axis, a time axis, a colour
+// scale in decibels and a cursor that reads frequency, time and level. Canvas 2D, drawn at device
+// pixel ratio.
 import {
   type ComponentProps,
   createContext,
@@ -28,11 +29,14 @@ import {
 import {
   columnEdges,
   createSpectrogramHistory,
+  fromScreen,
   historyRows,
   paintRow,
   rowsDue,
   type SpectrogramHistory,
+  type SpectrogramOrientation,
   timeTicks,
+  toScreen,
 } from "@/registry/benchcn/lib/spectrogram-math";
 import {
   createSpectrumProcessor,
@@ -53,6 +57,8 @@ import {
   type WindowFunction,
 } from "@/registry/benchcn/lib/spectrum-math";
 import { formatSi } from "@/registry/benchcn/lib/units";
+
+export type { SpectrogramOrientation };
 
 export type SpectrogramData = ArrayLike<number> | (() => ArrayLike<number>);
 
@@ -83,16 +89,21 @@ export type WaterfallRootProps = ComponentProps<"div"> & {
   fftSize?: number;
   window?: WindowFunction;
   frequencyScale?: FrequencyScale;
-  /** Left edge of the screen in hertz. */
+  /** Low end of the frequency axis in hertz. */
   minFrequency?: number;
-  /** Right edge of the screen in hertz. Defaults to half the sample rate. */
+  /** High end of the frequency axis in hertz. Defaults to half the sample rate. */
   maxFrequency?: number;
   /** Level at the top of the colour map, in decibels. */
   reference?: number;
   /** Decibels the colour map covers below `reference`. */
   range?: number;
-  /** Seconds of history the screen holds, newest on top. */
+  /** Seconds of history the screen holds. */
   seconds?: number;
+  /**
+   * `vertical` is a waterfall: frequency across, newest row on top. `horizontal` runs time
+   * across, newest on the right, with frequency up the side.
+   */
+  orientation?: SpectrogramOrientation;
   /** `inferno`, `viridis`, or your own `#rrggbb` stops from the lowest level to the highest. */
   colorMap?: ColorMap;
   running?: boolean;
@@ -118,6 +129,7 @@ type WaterfallContextValue = {
   reference: number;
   range: number;
   seconds: number;
+  orientation: SpectrogramOrientation;
   /** The stops of the colour map, as a CSS gradient lists them. */
   colors: string;
   running: boolean;
@@ -133,12 +145,15 @@ const PUBLISH_INTERVAL = 100;
 const DEFAULT_SECONDS = 10;
 const DEFAULT_RANGE = 80;
 const SCREEN_FALLBACK = "oklch(0.17 0.004 80)";
-/** Room round the waterfall for the time labels on the left and the frequency labels below. */
+/** Room round the waterfall for the axis labels on the left and below. */
 const PLOT = { left: 40, top: 10, right: 10, bottom: 22 };
-/** Pixels of screen for each frequency tick, every second one labelled, and the most there are. */
-const FREQUENCY_TICK_SPACING = 27;
+/**
+ * Pixels of axis for each frequency tick, every second one labelled, and the most there are.
+ * Labels stack closer up the side than they sit across the bottom.
+ */
+const FREQUENCY_TICK_SPACING = { across: 27, up: 16 };
 const MAX_FREQUENCY_TICKS = 10;
-/** Pixels of screen for each time label, and the most there are. */
+/** Pixels of axis for each time label, and the most there are. */
 const TIME_LABEL_SPACING = 32;
 const MAX_TIME_LABELS = 6;
 /**
@@ -219,6 +234,7 @@ function Root({
   reference = 0,
   range = DEFAULT_RANGE,
   seconds = DEFAULT_SECONDS,
+  orientation = "vertical",
   colorMap = "inferno",
   running = true,
   className,
@@ -246,6 +262,7 @@ function Root({
       reference,
       range: range > 0 ? range : DEFAULT_RANGE,
       seconds: seconds > 0 ? seconds : DEFAULT_SECONDS,
+      orientation,
       colors,
       running,
       cursor,
@@ -263,6 +280,7 @@ function Root({
       reference,
       range,
       seconds,
+      orientation,
       colors,
       running,
       cursor,
@@ -285,7 +303,10 @@ type Acquisition = {
   lastRow: number | null;
 };
 
-/** The waterfall as pixels, one per screen column across and one per row of history down. */
+/**
+ * The waterfall as pixels, one per pixel of the frequency axis across and one per row of history
+ * down, whichever way the screen shows it.
+ */
 type Picture = {
   key: string;
   history: SpectrogramHistory;
@@ -331,7 +352,9 @@ function drawAxes(
   span: FrequencySpan,
   scale: FrequencyScale,
   seconds: number,
+  orientation: SpectrogramOrientation,
 ): void {
+  const horizontal = orientation === "horizontal";
   const bottom = plot.y + plot.height;
   ctx.save();
   ctx.fillStyle = "rgb(255 255 255 / 0.5)";
@@ -339,30 +362,49 @@ function drawAxes(
   ctx.lineWidth = 1;
   ctx.beginPath();
 
-  ctx.textAlign = "center";
-  ctx.textBaseline = "top";
-  const divisions = clamp(Math.round(plot.width / FREQUENCY_TICK_SPACING), 2, MAX_FREQUENCY_TICKS);
-  for (const tick of frequencyTicks(span.min, span.max, scale, divisions)) {
-    const at = plot.x + frequencyToFraction(tick.frequency, span.min, span.max, scale) * plot.width;
+  const markBelow = (at: number, length: number, label?: string) => {
     const x = Math.round(at) + 0.5;
     ctx.moveTo(x, bottom);
-    ctx.lineTo(x, bottom + (tick.labelled ? 4 : 2));
+    ctx.lineTo(x, bottom + length);
+    ctx.textAlign = "center";
+    ctx.textBaseline = "top";
     // A label that would run off the screen is left out.
-    if (tick.labelled && at < width - 14) {
-      ctx.fillText(formatFrequencyTick(tick.frequency), at, bottom + 7);
-    }
+    if (label && at < width - 14) ctx.fillText(label, at, bottom + 7);
+  };
+  const markBeside = (at: number, length: number, label?: string) => {
+    const y = Math.round(at) + 0.5;
+    ctx.moveTo(plot.x - length, y);
+    ctx.lineTo(plot.x, y);
+    ctx.textAlign = "right";
+    ctx.textBaseline = "middle";
+    if (label) ctx.fillText(label, plot.x - 7, at);
+  };
+
+  const divisions = clamp(
+    Math.round(
+      horizontal
+        ? plot.height / FREQUENCY_TICK_SPACING.up
+        : plot.width / FREQUENCY_TICK_SPACING.across,
+    ),
+    2,
+    MAX_FREQUENCY_TICKS,
+  );
+  for (const tick of frequencyTicks(span.min, span.max, scale, divisions)) {
+    const fraction = frequencyToFraction(tick.frequency, span.min, span.max, scale);
+    const length = tick.labelled ? 4 : 2;
+    const label = tick.labelled ? formatFrequencyTick(tick.frequency) : undefined;
+    if (horizontal) markBeside(bottom - fraction * plot.height, length, label);
+    else markBelow(plot.x + fraction * plot.width, length, label);
   }
 
-  ctx.textAlign = "right";
-  ctx.textBaseline = "middle";
-  const labels = clamp(Math.floor(plot.height / TIME_LABEL_SPACING), 2, MAX_TIME_LABELS);
+  const timeAxis = horizontal ? plot.width : plot.height;
+  const labels = clamp(Math.floor(timeAxis / TIME_LABEL_SPACING), 2, MAX_TIME_LABELS);
   for (const tick of timeTicks(seconds, labels)) {
-    const at = plot.y + (tick / seconds) * plot.height;
-    const y = Math.round(at) + 0.5;
-    ctx.moveTo(plot.x - 4, y);
-    ctx.lineTo(plot.x, y);
-    ctx.fillText(`-${tick} s`, plot.x - 7, at);
+    const fraction = tick / seconds;
+    if (horizontal) markBelow(plot.x + (1 - fraction) * plot.width, 4, `-${tick} s`);
+    else markBeside(plot.y + fraction * plot.height, 4, `-${tick} s`);
   }
+  ctx.textAlign = "right";
   ctx.textBaseline = "top";
   ctx.fillText("Hz", plot.x - 7, bottom + 7);
   ctx.stroke();
@@ -401,12 +443,14 @@ function Screen({ className, ...props }: WaterfallScreenProps): ReactElement {
     reference,
     range,
     seconds,
+    orientation,
     colors,
     running,
     cursor,
     setCursor,
     store,
   } = useWaterfall();
+  const horizontal = orientation === "horizontal";
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const acquisition = useRef<Acquisition | null>(null);
   const picture = useRef<Picture | null>(null);
@@ -420,7 +464,7 @@ function Screen({ className, ...props }: WaterfallScreenProps): ReactElement {
       const plot = plotRect(width, height);
       ctx.fillStyle = "rgb(0 0 0 / 0.3)";
       ctx.fillRect(plot.x, plot.y, plot.width, plot.height);
-      drawAxes(ctx, plot, width, span, frequencyScale, seconds);
+      drawAxes(ctx, plot, width, span, frequencyScale, seconds, orientation);
 
       const bins = fftSize / 2 + 1;
       const rows = historyRows(seconds, bins);
@@ -456,7 +500,7 @@ function Screen({ className, ...props }: WaterfallScreenProps): ReactElement {
         }
       }
 
-      const columns = Math.max(1, Math.round(plot.width * dpr));
+      const columns = Math.max(1, Math.round((horizontal ? plot.height : plot.width) * dpr));
       const pictureKey = [
         columns,
         span.min,
@@ -488,7 +532,23 @@ function Screen({ className, ...props }: WaterfallScreenProps): ReactElement {
         paintRows(current, added, floor, range);
       }
       ctx.imageSmoothingQuality = "high";
-      ctx.drawImage(current.canvas, plot.x, plot.y, plot.width, plot.height);
+      if (horizontal) {
+        // Turned so that the picture's columns run up the screen from the bottom and its rows
+        // run left from the right edge.
+        ctx.save();
+        ctx.transform(
+          0,
+          -plot.height / columns,
+          -plot.width / rows,
+          0,
+          plot.x + plot.width,
+          plot.y + plot.height,
+        );
+        ctx.drawImage(current.canvas, 0, 0);
+        ctx.restore();
+      } else {
+        ctx.drawImage(current.canvas, plot.x, plot.y, plot.width, plot.height);
+      }
 
       if (history.length === 0) {
         if (store.get().ready) store.publish(EMPTY_SNAPSHOT, time);
@@ -526,6 +586,8 @@ function Screen({ className, ...props }: WaterfallScreenProps): ReactElement {
       reference,
       range,
       seconds,
+      orientation,
+      horizontal,
       colors,
       running,
       cursor,
@@ -537,15 +599,26 @@ function Screen({ className, ...props }: WaterfallScreenProps): ReactElement {
 
   const snapshot = useSyncExternalStore(store.subscribe, store.get, () => EMPTY_SNAPSHOT);
   const middle = fractionToFrequency(0.5, span.min, span.max, frequencyScale);
-  const placed = cursor && {
-    x: clamp(frequencyToFraction(cursor.frequency, span.min, span.max, frequencyScale), 0, 1),
-    y: clamp(cursor.age / seconds, 0, 1),
-  };
-  const moveTo = (x: number, y: number) =>
+  const placed =
+    cursor &&
+    toScreen(
+      {
+        frequency: clamp(
+          frequencyToFraction(cursor.frequency, span.min, span.max, frequencyScale),
+          0,
+          1,
+        ),
+        age: clamp(cursor.age / seconds, 0, 1),
+      },
+      orientation,
+    );
+  const moveTo = (x: number, y: number) => {
+    const point = fromScreen({ x: clamp(x, 0, 1), y: clamp(y, 0, 1) }, orientation);
     setCursor({
-      frequency: fractionToFrequency(clamp(x, 0, 1), span.min, span.max, frequencyScale),
-      age: clamp(y, 0, 1) * seconds,
+      frequency: fractionToFrequency(point.frequency, span.min, span.max, frequencyScale),
+      age: point.age * seconds,
     });
+  };
 
   const place = (event: ReactPointerEvent<HTMLDivElement>) => {
     const rect = event.currentTarget.getBoundingClientRect();
@@ -560,11 +633,11 @@ function Screen({ className, ...props }: WaterfallScreenProps): ReactElement {
     if (event.currentTarget.hasPointerCapture(event.pointerId)) place(event);
   };
   const onKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
-    const from = placed ?? { x: 0.5, y: 0 };
+    const from = placed ?? toScreen({ frequency: 0.5, age: 0 }, orientation);
     const step = CURSOR_KEYS[event.key];
     if (step) moveTo(from.x + step.x * CURSOR_STEP, from.y + step.y * CURSOR_STEP);
-    else if (event.key === "Home") moveTo(0, from.y);
-    else if (event.key === "End") moveTo(1, from.y);
+    else if (event.key === "Home") setCursor({ frequency: span.min, age: cursor?.age ?? 0 });
+    else if (event.key === "End") setCursor({ frequency: span.max, age: cursor?.age ?? 0 });
     else if (event.key === "Escape") setCursor(null);
     else return;
     event.preventDefault();
@@ -582,14 +655,14 @@ function Screen({ className, ...props }: WaterfallScreenProps): ReactElement {
     >
       <canvas ref={canvasRef} aria-hidden className="block h-full w-full" />
       <div
-        // A native range input moves along one line. This cursor moves across the screen and
-        // down it.
+        // A native range input moves along one line. This cursor moves along the frequency axis
+        // and the time axis.
         // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role
         role="slider"
         tabIndex={0}
         data-slot="spectrogram-cursor"
         aria-label="Cursor"
-        aria-orientation="horizontal"
+        aria-orientation={horizontal ? "vertical" : "horizontal"}
         aria-valuemin={Math.round(span.min)}
         aria-valuemax={Math.round(span.max)}
         aria-valuenow={Math.round(cursor?.frequency ?? middle)}
@@ -620,17 +693,22 @@ function Screen({ className, ...props }: WaterfallScreenProps): ReactElement {
           </>
         ) : null}
       </div>
-      <p className="sr-only">{describe(seconds, unit, snapshot)}</p>
+      <p className="sr-only">{describe(seconds, horizontal, unit, snapshot)}</p>
     </div>
   );
 }
 
-function describe(seconds: number, unit: string, snapshot: SpectrogramSnapshot): string {
+function describe(
+  seconds: number,
+  horizontal: boolean,
+  unit: string,
+  snapshot: SpectrogramSnapshot,
+): string {
   const { peak } = snapshot;
   const strongest = peak
     ? `Strongest tone now ${formatSi(peak.frequency, "Hz")} at ${formatLevel(peak.level, unit)}`
     : "No signal yet";
-  return `Spectrogram of the last ${seconds} seconds, newest on top. ${strongest}.`;
+  return `Spectrogram of the last ${seconds} seconds, newest on ${horizontal ? "the right" : "top"}. ${strongest}.`;
 }
 
 function Setting({ label, children }: { label: string; children: ReactNode }): ReactElement {

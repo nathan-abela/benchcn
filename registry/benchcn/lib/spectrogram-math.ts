@@ -135,7 +135,31 @@ export function paintRow(
   }
 }
 
-/** Seconds to label down the time axis: steps of 1, 2 or 5, at most `count` of them, ends left out. */
+export type SpectrogramOrientation = "vertical" | "horizontal";
+
+/** Fractions of the span from low to high, and of the history from newest to oldest. */
+export type HistoryPoint = { frequency: number; age: number };
+
+/** Fractions of the screen from the left and from the top. */
+export type ScreenPoint = { x: number; y: number };
+
+/**
+ * Where a point of the history sits on the screen. Vertical runs frequency across with the newest
+ * row on top. Horizontal runs time across with the newest on the right and frequency up the side.
+ */
+export function toScreen(point: HistoryPoint, orientation: SpectrogramOrientation): ScreenPoint {
+  return orientation === "horizontal"
+    ? { x: 1 - point.age, y: 1 - point.frequency }
+    : { x: point.frequency, y: point.age };
+}
+
+export function fromScreen(point: ScreenPoint, orientation: SpectrogramOrientation): HistoryPoint {
+  return orientation === "horizontal"
+    ? { frequency: 1 - point.y, age: 1 - point.x }
+    : { frequency: point.x, age: point.y };
+}
+
+/** Seconds to label along the time axis: steps of 1, 2 or 5, at most `count` of them, ends left out. */
 export function timeTicks(seconds: number, count = 6): number[] {
   const raw = seconds / count;
   const decade = 10 ** Math.floor(Math.log10(raw));
