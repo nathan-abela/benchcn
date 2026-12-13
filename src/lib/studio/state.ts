@@ -120,7 +120,7 @@ export function createWidget(
       continue;
     }
     const options = channelsFor(slot, channels);
-    const preferred = entry.prefer ? options.filter(entry.prefer) : [];
+    const preferred = options.filter((info) => entry.prefer?.(info, slot.name));
     const pick = preferred[0] ?? options.find((c) => !used.has(c.id)) ?? options[0];
     if (slot.multiple) {
       widget = { ...widget, bind: { ...widget.bind, [slot.name]: pick ? [pick.id] : [] } };

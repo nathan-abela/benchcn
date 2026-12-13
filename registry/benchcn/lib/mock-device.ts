@@ -1,8 +1,8 @@
 // benchcn.dev · mock-device
 // A simulated bench: slow sensors, a relay, a heater, a bench supply, a dimmable LED, a jog stage
-// and a small robot, all with acknowledgement latency, waveform channels, a thermal array and log
-// lines, all speaking the wire protocol. Deterministic for a given seed, so demos and tests behave the same
-// every run.
+// and a small robot, all with acknowledgement latency, an inertial sensor, waveform channels, a
+// thermal array and log lines, all speaking the wire protocol. Deterministic for a given seed, so
+// demos and tests behave the same every run.
 import {
   type WireAck,
   type WireChannelInfo,
@@ -163,6 +163,31 @@ const robotSensors: Sensor[] = [
   },
 ];
 sensors.push(...robotSensors);
+
+/**
+ * What an inertial sensor reads on something that rocks: a wide slow sway and a quicker narrow one
+ * on each axis, so the motion does not visibly repeat. Degrees, roll positive with the right side
+ * down and pitch positive with the nose up. It takes nothing from the random sequence, so adding
+ * it left every other channel reading what it did before.
+ */
+export function mockAttitude(tSeconds: number): { roll: number; pitch: number } {
+  return {
+    roll: 18 * Math.sin((TAU * tSeconds) / 9) + 6 * Math.sin((TAU * tSeconds) / 3.7),
+    pitch: 8 * Math.sin((TAU * tSeconds) / 13 + 1) + 3 * Math.sin((TAU * tSeconds) / 5.3),
+  };
+}
+
+const attitudeSensors: Sensor[] = [
+  {
+    info: { id: "roll", u: "°", min: -180, max: 180, kind: "sensor", label: "Roll" },
+    read: (t) => mockAttitude(t).roll,
+  },
+  {
+    info: { id: "pitch", u: "°", min: -90, max: 90, kind: "sensor", label: "Pitch" },
+    read: (t) => mockAttitude(t).pitch,
+  },
+];
+sensors.push(...attitudeSensors);
 
 const LEAD_OHMS = 0.05;
 

@@ -160,6 +160,14 @@ describe("state", () => {
     ]);
   });
 
+  it("binds each slot of an attitude indicator to the channel named after it", () => {
+    // #when
+    const widget = createWidget("attitude-indicator", channels, []);
+
+    // #then
+    expect(widget.bind).toEqual({ roll: "roll", pitch: "pitch" });
+  });
+
   it("takes a step of about a hundredth of the setpoint's range", () => {
     // #given
     const limit = channels.find((c) => c.id === "psu-i");

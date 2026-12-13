@@ -1,0 +1,147 @@
+---
+title: Attitude indicator
+description: Artificial horizon for roll and pitch from an inertial sensor on a robot, drone or gimbal, with a pitch scale, a roll scale with a pointer and both angles as text.
+---
+
+<ComponentPreview name="attitude-indicator" />
+
+The large one follows the mock device's `roll` and `pitch`. Inverted is held past 90° of roll, and the last one has no reading, so it draws no horizon at all.
+
+## Installation
+
+<InstallTabs item="attitude-indicator" />
+
+## Usage
+
+`roll` and `pitch` are plain numbers in degrees. Ask the mock device for samples ten times a second so the horizon moves smoothly.
+
+```tsx
+import { useMockDevice } from "@/hooks/use-mock-device";
+import { AttitudeIndicator } from "@/components/ui/attitude-indicator";
+
+export function Horizon() {
+  const { readings } = useMockDevice({ sampleInterval: 100 });
+  const roll = readings.roll?.v;
+  const pitch = readings.pitch?.v;
+  return (
+    <AttitudeIndicator
+      roll={typeof roll === "number" ? roll : null}
+      pitch={typeof pitch === "number" ? pitch : null}
+    />
+  );
+}
+```
+
+With real hardware the firmware sends each angle as a [sample](/docs/wire-protocol), ten or more times a second.
+
+```json
+{ "ch": "roll", "v": 12.5, "u": "°" }
+{ "ch": "pitch", "v": -3.25, "u": "°" }
+```
+
+Only the hook changes.
+
+```tsx
+import { useWebSocketSource } from "@/hooks/use-websocket-source";
+
+const { readings } = useWebSocketSource("ws://rover.local/ws");
+```
+
+## Anatomy
+
+```tsx
+import { Attitude } from "@/components/ui/attitude-indicator";
+
+<Attitude.Root roll={roll} pitch={pitch}>
+  <Attitude.Horizon />
+  <Attitude.Readout />
+</Attitude.Root>;
+```
+
+`AttitudeIndicator` is `Attitude.Root` with the bezel, a title, the horizon and the readout. Use the parts to put the horizon in your own panel or to leave the readout out.
+
+## Props
+
+<PropsTable of="attitude-indicator" />
+
+## Which way is positive
+
+The component expects `roll` positive with the right side down and `pitch` positive with the nose up.
+
+Sensors and libraries do not agree on this, so check yours before trusting the picture. Tip the right side of the board down. If the readout says left, set `invertRoll`. Then raise its nose. If the readout says down, set `invertPitch`.
+
+ROS is one case. [REP 103](https://github.com/ros-infrastructure/rep/blob/master/rep-0103.rst) puts x forward, y left and z up with right-handed rotations. Roll about x then matches this component, and pitch about y is positive with the nose down.
+
+```tsx
+<AttitudeIndicator roll={roll} pitch={pitch} invertPitch />
+```
+
+## How the screen is read
+
+The screen is the view from the vehicle. The reference in the middle is the vehicle and never moves. Bank right and the horizon turns anticlockwise. Raise the nose and the horizon drops below the reference.
+
+The roll scale along the top stays put. Its pointer turns with the horizon and always points at the sky, so in a right bank it sits left of the index.
+
+The marks are the ones Garmin lists for the attitude display in its [AXIS Pilot's Guide for Experimental Aircraft](https://www8.garmin.com/manuals/webhelp/GUID-1FA95EDE-BA0A-4000-B109-7E73945389F7/EN-US/GUID-3C15377B-32FE-4604-A1BB-2B59E4205102.html), 190-03123-21 Rev B.
+
+| Scale | Marks                                                                            |
+| ----- | -------------------------------------------------------------------------------- |
+| Roll  | An index at zero, long ticks at 30° and 60°, short ticks at 10°, 20° and 45°     |
+| Pitch | A numbered mark every 10° up to 90°, with a shorter mark at each 5° between them |
+
+The guide also numbers the 5° marks and adds a mark every 2.5°. Both are left out here, where the screen is often a fraction of the size. Under 160 px wide the numbers go too, and under 140 px the 5° marks.
+
+A roll past 180° wraps round. A pitch past 90° is the same attitude as one short of it seen upside down, so it folds back and the roll turns half a circle. A value that is missing or not a finite number reads `--`, and with either one missing the horizon is removed, not drawn level.
+
+## Examples
+
+### A sensor good to a tenth of a degree
+
+```tsx
+<AttitudeIndicator title="Gimbal" roll={roll} pitch={pitch} precision={1} />
+```
+
+### The horizon alone
+
+The horizon fills the width it is given and stays square, down to about 120 px.
+
+```tsx
+<Attitude.Root roll={roll} pitch={pitch} className="w-32">
+  <Attitude.Horizon />
+</Attitude.Root>
+```
+
+### Colours
+
+Any CSS colour works for the three props. The marks stay `--foreground`, so pick tones they read against.
+
+```tsx
+<AttitudeIndicator
+  roll={roll}
+  pitch={pitch}
+  color="var(--channel-1)"
+  skyColor="color-mix(in oklab, var(--channel-4) 30%, var(--background))"
+  groundColor="color-mix(in oklab, var(--channel-1) 25%, var(--background))"
+/>
+```
+
+## Theming
+
+The bezel, labels and readouts use shadcn tokens. The sky and the ground are two tones of `--foreground` mixed into `--background`, and the sky is the lighter one in both colour schemes. The marks use `--foreground`. The reference and the roll pointer use `--primary` unless `color` is set.
+
+## Accessibility
+
+The picture is an image named with both angles, for example "Roll 12 degrees right, pitch 5 degrees up", or "Roll unknown, pitch unknown" without readings. It is not a live region, because it changes many times a second. The readouts under it are real text with the direction written as a word.
+
+Sky and ground are told apart by tone, not by hue. Nothing on the component takes focus.
+
+Between samples the horizon glides for a tenth of a second. Under `prefers-reduced-motion` it moves straight to each new sample.
+
+## Ask your agent
+
+<AgentPrompt item="attitude-indicator">
+  Pass roll and pitch in degrees from the source's readings, or null while there is no number. The
+  component expects roll positive with the right side down and pitch positive with the nose up, so
+  set invertRoll or invertPitch if the sensor counts the other way, as ROS does for pitch. Sample at
+  ten times a second or faster. Do not smooth the angles in component state.
+</AgentPrompt>

@@ -558,6 +558,47 @@ export const props: Record<string, PropsDoc> = {
       default: "1",
     },
   },
+  "attitude-indicator": {
+    roll: {
+      type: "number | null",
+      description:
+        "Degrees, positive with the right side down. Wraps past 180. Without a number the readout shows `--`.",
+      required: true,
+    },
+    pitch: {
+      type: "number | null",
+      description:
+        "Degrees, positive with the nose up. Past 90 it folds back and the roll turns half a circle.",
+      required: true,
+    },
+    invertRoll: {
+      type: "boolean",
+      description: "For a sensor that counts roll positive with the left side down.",
+      default: "false",
+    },
+    invertPitch: {
+      type: "boolean",
+      description: "For a sensor that counts pitch positive with the nose down.",
+      default: "false",
+    },
+    precision: { type: "number", description: "Decimal places in the readouts.", default: "0" },
+    color: {
+      type: "string",
+      description: "Colour of the aircraft reference and the roll pointer. Any CSS colour.",
+      default: "var(--primary)",
+    },
+    skyColor: {
+      type: "string",
+      description: "Any CSS colour.",
+      default: "a light tone of the theme",
+    },
+    groundColor: {
+      type: "string",
+      description: "Any CSS colour.",
+      default: "a dark tone of the theme",
+    },
+    title: { type: "ReactNode", description: "Header label.", default: '"Attitude"' },
+  },
   "alarm-list": {
     alarms: {
       type: "AlarmRecord[]",

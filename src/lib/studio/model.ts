@@ -14,6 +14,7 @@ export type WidgetType =
   | "led-bar"
   | "battery-indicator"
   | "signal-strength"
+  | "attitude-indicator"
   | "strip-chart"
   | "status-led"
   | "actuator-control"

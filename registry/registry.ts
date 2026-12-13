@@ -102,7 +102,7 @@ export const registry: RegistryItem[] = [
     type: "registry:lib",
     title: "Mock device",
     description:
-      "Deterministic simulated bench device: slow sensors, waveform channels, a thermal array, I2C traffic, a relay with acknowledgement latency and occasional faults. Powers every demo.",
+      "Deterministic simulated bench device: slow sensors, roll and pitch from an inertial sensor, waveform channels, a thermal array, I2C traffic, a relay with acknowledgement latency and occasional faults. Powers every demo.",
     files: [{ path: "registry/benchcn/lib/mock-device.ts", type: "registry:lib" }],
     registryDependencies: [`${ns}/wire`],
     categories: ["data"],
@@ -209,6 +209,23 @@ export const registry: RegistryItem[] = [
     registryDependencies: [`${ns}/tokens`, `${ns}/instrument`, `${ns}/source-store`],
     categories: ["readouts"],
     docs: docsUrl("components/odometry-plot"),
+  },
+  {
+    name: "attitude-indicator",
+    type: "registry:ui",
+    title: "Attitude indicator",
+    description:
+      "Artificial horizon for roll and pitch from an inertial sensor on a robot, drone or gimbal: a horizon that rolls and pitches behind a fixed aircraft reference, a pitch scale, a roll scale with a pointer, both angles as text, and switches for a sensor that counts an axis the other way.",
+    files: [
+      {
+        path: "registry/benchcn/ui/attitude-indicator/attitude-indicator.tsx",
+        type: "registry:ui",
+      },
+      { path: "registry/benchcn/lib/attitude.ts", type: "registry:lib" },
+    ],
+    registryDependencies: [`${ns}/tokens`, `${ns}/instrument`],
+    categories: ["readouts"],
+    docs: docsUrl("components/attitude-indicator"),
   },
   {
     name: "setpoint-input",

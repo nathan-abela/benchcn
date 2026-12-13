@@ -15,6 +15,7 @@ import {
   type WireSample,
 } from "@/registry/benchcn/lib/wire";
 import { ActuatorControl } from "@/registry/benchcn/ui/actuator-control/actuator-control";
+import { AttitudeIndicator } from "@/registry/benchcn/ui/attitude-indicator/attitude-indicator";
 import { BatteryIndicator } from "@/registry/benchcn/ui/battery-indicator/battery-indicator";
 import { ConnectionStatus } from "@/registry/benchcn/ui/connection-status/connection-status";
 import { EmergencyStop } from "@/registry/benchcn/ui/emergency-stop/emergency-stop";
@@ -46,6 +47,7 @@ const COMPONENTS = {
   "led-bar": LedBar,
   "battery-indicator": BatteryIndicator,
   "signal-strength": SignalStrength,
+  "attitude-indicator": AttitudeIndicator,
   "strip-chart": StripChart,
   "status-led": StatusLed,
   "actuator-control": ActuatorControl,

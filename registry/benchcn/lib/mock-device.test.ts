@@ -4,6 +4,7 @@ import {
   createMockDevice,
   createRandom,
   DRIVE_WATCHDOG_MS,
+  mockAttitude,
   type MockDeviceOptions,
   psuOutput,
   type RobotState,
@@ -437,6 +438,83 @@ describe("createMockDevice", () => {
       // #then
       expect(imaged.dev.readings()).toEqual(plain.dev.readings());
     });
+  });
+});
+
+describe("mockAttitude", () => {
+  it("should give the same attitude for the same instant", () => {
+    // #then
+    expect(mockAttitude(1234.5)).toEqual(mockAttitude(1234.5));
+  });
+
+  it("should stay within 24 degrees of roll and 11 of pitch", () => {
+    // #when the widest lean over ten minutes, sampled ten times a second
+    let roll = 0;
+    let pitch = 0;
+    for (let t = 0; t < 600; t += 0.1) {
+      const attitude = mockAttitude(t);
+      roll = Math.max(roll, Math.abs(attitude.roll));
+      pitch = Math.max(pitch, Math.abs(attitude.pitch));
+    }
+
+    // #then
+    expect({ roll: roll > 20 && roll <= 24, pitch: pitch > 9 && pitch <= 11 }).toEqual({
+      roll: true,
+      pitch: true,
+    });
+  });
+
+  it("should move less than three degrees between samples a tenth of a second apart", () => {
+    // #when
+    let largest = 0;
+    for (let t = 0; t < 60; t += 0.1) {
+      largest = Math.max(largest, Math.abs(mockAttitude(t + 0.1).roll - mockAttitude(t).roll));
+    }
+
+    // #then
+    expect(largest).toBeLessThan(3);
+  });
+});
+
+describe("createMockDevice attitude", () => {
+  it("should report roll and pitch in degrees with every sweep", () => {
+    // #given
+    const { dev } = device();
+
+    // #when
+    dev.start();
+
+    // #then
+    expect([dev.readings().roll, dev.readings().pitch]).toMatchObject([
+      { ch: "roll", u: "°" },
+      { ch: "pitch", u: "°" },
+    ]);
+  });
+
+  it("should read the same roll on any seed", () => {
+    // #given two devices on one clock and different seeds
+    const one = device({ seed: 1 });
+    const two = device({ seed: 2 });
+
+    // #when
+    one.dev.start();
+    two.dev.start();
+
+    // #then
+    expect(two.dev.readings().roll.v).toBe(one.dev.readings().roll.v);
+  });
+
+  it("should list both as sensor channels", () => {
+    // #given
+    const { dev } = device();
+
+    // #when
+    const kinds = dev.channels
+      .filter((c) => c.id === "roll" || c.id === "pitch")
+      .map((c) => c.kind);
+
+    // #then
+    expect(kinds).toEqual(["sensor", "sensor"]);
   });
 });
 

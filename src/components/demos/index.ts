@@ -4,6 +4,7 @@ import type { PlaceholderHeights } from "@/components/site/placeholder";
 
 import actuatorControlSource from "./actuator-control-demo.tsx?raw";
 import alarmListSource from "./alarm-list-demo.tsx?raw";
+import attitudeIndicatorSource from "./attitude-indicator-demo.tsx?raw";
 import batteryIndicatorSource from "./battery-indicator-demo.tsx?raw";
 import bitfieldDiagramSource from "./bitfield-diagram-demo.tsx?raw";
 import characterLcdSource from "./character-lcd-demo.tsx?raw";
@@ -159,6 +160,13 @@ export const demos: Record<string, Demo> = {
     ),
     source: odometryPlotSource,
     placeholder: { base: 361, sm: 500, md: 439, lg: 500 },
+  },
+  "attitude-indicator": {
+    component: lazy(() =>
+      import("./attitude-indicator-demo").then((m) => ({ default: m.AttitudeIndicatorDemo })),
+    ),
+    source: attitudeIndicatorSource,
+    placeholder: { base: 613, sm: 535, md: 431, lg: 557 },
   },
   robot: {
     component: lazy(() => import("./robot-demo").then((m) => ({ default: m.RobotDemo }))),

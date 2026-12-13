@@ -46,8 +46,8 @@ export type CatalogEntry = {
   span: Span;
   minSpan: Span;
   slots: Slot[];
-  /** Channels a new widget would rather bind to, such as a battery voltage for a battery. */
-  prefer?: (info: WireChannelInfo) => boolean;
+  /** Channels a slot of a new widget would rather bind to, such as a battery voltage for a battery. */
+  prefer?: (info: WireChannelInfo, slot: string) => boolean;
   /** Props edited in the inspector, in the order they are written out. */
   editable: string[];
   /** Props a new widget starts with. */
@@ -262,6 +262,25 @@ const ENTRIES: CatalogEntry[] = [
       const id = bind("value");
       return id ? [{ name: "value", expr: { op: "number", id } }] : [];
     },
+  },
+  {
+    type: "attitude-indicator",
+    prefer: (info, slot) => info.id === slot,
+    title: "Attitude indicator",
+    group: "Readouts",
+    component: "AttitudeIndicator",
+    span: 4,
+    minSpan: 3,
+    slots: [
+      { name: "roll", label: "Roll", kind: "sensor" },
+      { name: "pitch", label: "Pitch", kind: "sensor" },
+    ],
+    editable: ["title", "invertRoll", "invertPitch", "precision", "color"],
+    attrs: (bind) =>
+      ["roll", "pitch"].flatMap((name) => {
+        const id = bind(name);
+        return id ? [{ name, expr: { op: "number", id } }] : [];
+      }),
   },
   {
     type: "strip-chart",
