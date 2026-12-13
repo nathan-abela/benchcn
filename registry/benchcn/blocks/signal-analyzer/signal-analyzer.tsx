@@ -133,7 +133,9 @@ function Panel({
   const spectrumChannels = useMemo(() => [signal], [signal]);
 
   const card = kiosk ? "min-h-0" : INSTRUMENT_FRAME;
-  const screen = kiosk ? FILL_SCREEN : undefined;
+  // Given room, the screens grow wider and not taller, so the three stay on one page.
+  const screen = kiosk ? FILL_SCREEN : "@4xl:aspect-[3/2]";
+  const strip = kiosk ? FILL_SCREEN : "@xl:aspect-[3/1] @4xl:aspect-[4/1]";
 
   return (
     <section
@@ -238,7 +240,7 @@ function Panel({
               <Waterfall.Status />
             </Heading>
           )}
-          <Waterfall.Screen className={screen ?? "@xl:aspect-[3/1]"} />
+          <Waterfall.Screen className={strip} />
           {kiosk ? null : (
             <>
               <Waterfall.Legend />
