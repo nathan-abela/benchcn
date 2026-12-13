@@ -36,6 +36,7 @@ import spectrogramSource from "./spectrogram-demo.tsx?raw";
 import spectrumAnalyzerSource from "./spectrum-analyzer-demo.tsx?raw";
 import statusLedSource from "./status-led-demo.tsx?raw";
 import stripChartSource from "./strip-chart-demo.tsx?raw";
+import thermalCameraSource from "./thermal-camera-demo.tsx?raw";
 import thermalGridSource from "./thermal-grid-demo.tsx?raw";
 import timingDiagramSource from "./timing-diagram-demo.tsx?raw";
 import weatherStationSource from "./weather-station-demo.tsx?raw";
@@ -281,6 +282,13 @@ export const demos: Record<string, Demo> = {
     ),
     source: signalAnalyzerSource,
     placeholder: { base: 1157, sm: 1711, md: 1336, lg: 766, xl: 767 },
+  },
+  "thermal-camera": {
+    component: lazy(() =>
+      import("./thermal-camera-demo").then((m) => ({ default: m.ThermalCameraDemo })),
+    ),
+    source: thermalCameraSource,
+    placeholder: { base: 819, sm: 984, md: 867, lg: 1059, xl: 1038 },
   },
   "weather-station": {
     component: lazy(() =>

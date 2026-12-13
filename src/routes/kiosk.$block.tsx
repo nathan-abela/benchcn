@@ -5,6 +5,7 @@ import { PlantMonitor } from "@/registry/benchcn/blocks/plant-monitor/plant-moni
 import { PowerBench } from "@/registry/benchcn/blocks/power-bench/power-bench";
 import { Robot } from "@/registry/benchcn/blocks/robot/robot";
 import { SignalAnalyzer } from "@/registry/benchcn/blocks/signal-analyzer/signal-analyzer";
+import { ThermalCamera } from "@/registry/benchcn/blocks/thermal-camera/thermal-camera";
 import { WeatherStation } from "@/registry/benchcn/blocks/weather-station/weather-station";
 
 const BLOCKS = {
@@ -12,6 +13,7 @@ const BLOCKS = {
   "power-bench": PowerBench,
   robot: Robot,
   "signal-analyzer": SignalAnalyzer,
+  "thermal-camera": ThermalCamera,
   "weather-station": WeatherStation,
 } as const;
 

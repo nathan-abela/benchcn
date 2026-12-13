@@ -54,6 +54,7 @@ export default defineConfig({
         { path: "/kiosk/power-bench", sitemap: { exclude: true } },
         { path: "/kiosk/robot", sitemap: { exclude: true } },
         { path: "/kiosk/signal-analyzer", sitemap: { exclude: true } },
+        { path: "/kiosk/thermal-camera", sitemap: { exclude: true } },
         { path: "/kiosk/weather-station", sitemap: { exclude: true } },
         { path: "/studio" },
         {

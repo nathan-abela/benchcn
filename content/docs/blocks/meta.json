@@ -1,4 +1,12 @@
 {
   "title": "Blocks",
-  "pages": ["index", "power-bench", "robot", "signal-analyzer", "plant-monitor", "weather-station"]
+  "pages": [
+    "index",
+    "power-bench",
+    "robot",
+    "signal-analyzer",
+    "thermal-camera",
+    "plant-monitor",
+    "weather-station"
+  ]
 }

@@ -33,7 +33,7 @@ registry/benchcn/
   hooks/                  use-mock-device, use-websocket-source, use-serial-source, use-ring-buffer,
                           use-strip-series, use-alarms, use-pose-trail, use-canvas
   boards/                 Pinout data files, one per board, each with a `source` URL to the official doc
-  blocks/                 Full dashboards (power-bench, robot, signal-analyzer, plant-monitor, weather-station), each with a kiosk layout
+  blocks/                 Full dashboards (power-bench, robot, signal-analyzer, thermal-camera, plant-monitor, weather-station), each with a kiosk layout
 src/routes/               TanStack Start file routes: landing, docs/$, kiosk/$block, api/search, llms.txt, og, 404
 src/components/site/      Site chrome: nav, install tabs, copy-prompt button, scenario tabs
 src/components/demos/     One demo per component, shared by landing and docs

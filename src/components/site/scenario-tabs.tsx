@@ -26,6 +26,11 @@ const SignalAnalyzer = lazy(() =>
     default: m.SignalAnalyzer,
   })),
 );
+const ThermalCamera = lazy(() =>
+  import("@/registry/benchcn/blocks/thermal-camera/thermal-camera").then((m) => ({
+    default: m.ThermalCamera,
+  })),
+);
 const PinoutHeaderDemo = lazy(() =>
   import("@/components/demos/pinout-header-demo").then((m) => ({ default: m.PinoutHeaderDemo })),
 );
@@ -66,6 +71,12 @@ const SCENARIOS = [
     installs: ["blocks/signal-analyzer"],
   },
   {
+    id: "thermal",
+    label: "Thermal camera",
+    blurb: "A thermal array as a picture, a hot spot alarm and a trend.",
+    installs: ["blocks/thermal-camera"],
+  },
+  {
     id: "robot",
     label: "Robot",
     blurb: "An e-stop that wins, a joystick, odometry and a watchdog.",
@@ -90,6 +101,7 @@ const PLACEHOLDERS: Record<ScenarioId, PlaceholderHeights> = {
   plant: { base: 1106, sm: 831, lg: 566 },
   weather: { base: 896, sm: 931, md: 483 },
   signals: { base: 1217, sm: 751, md: 811, lg: 861, xl: 989 },
+  thermal: { base: 845, sm: 1021, md: 1105, lg: 576, xl: 691 },
   robot: { base: 1895, sm: 2116, md: 1333, lg: 1461, xl: 943 },
   datasheet: { base: 2333, sm: 2057, lg: 1461 },
 };
@@ -156,6 +168,7 @@ export function ScenarioTabs(): ReactElement {
             {active === "plant" ? <PlantMonitor key="plant" /> : null}
             {active === "weather" ? <WeatherStation key="weather" /> : null}
             {active === "signals" ? <SignalAnalyzer key="signals" /> : null}
+            {active === "thermal" ? <ThermalCamera key="thermal" /> : null}
             {active === "robot" ? <Robot key="robot" /> : null}
             {active === "datasheet" ? (
               <div className="grid gap-4 *:min-w-0 lg:grid-cols-2">

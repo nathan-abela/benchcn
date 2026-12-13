@@ -902,6 +902,31 @@ export const registry: RegistryItem[] = [
     docs: docsUrl("blocks/signal-analyzer"),
   },
   {
+    name: "thermal-camera",
+    type: "registry:block",
+    title: "Thermal camera",
+    description:
+      "Thermal camera dashboard block: the picture from a thermal array sensor with its colour scale and a cursor, the hottest reading on a tile that warns and alarms, and a trend of the hottest, mean and coldest cell, all held by one Run and Stop, with a kiosk layout for 800x480 screens.",
+    files: [
+      {
+        path: "registry/benchcn/blocks/thermal-camera/thermal-camera.tsx",
+        type: "registry:component",
+      },
+    ],
+    registryDependencies: [
+      "button",
+      `${ns}/mock-device`,
+      `${ns}/source-store`,
+      `${ns}/use-ring-buffer`,
+      `${ns}/instrument`,
+      `${ns}/thermal-grid`,
+      `${ns}/sensor-tile`,
+      `${ns}/strip-chart`,
+    ],
+    categories: ["blocks"],
+    docs: docsUrl("blocks/thermal-camera"),
+  },
+  {
     name: "weather-station",
     type: "registry:block",
     title: "Weather station",

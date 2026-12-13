@@ -1,0 +1,80 @@
+---
+title: Thermal camera
+description: A thermal array sensor as a camera, with the picture, its colour scale and a cursor, the hottest reading on a tile that warns and alarms, and a trend of the hottest, mean and coldest cell, all held by one Run and Stop.
+---
+
+<ComponentPreview name="thermal-camera" />
+
+The mock sensor looks at a wall with a hand moving in front of it. The ring follows the hottest cell, and the trend draws the hottest, mean and coldest reading of the last minute. Click the picture to read one cell. Smooth blends the cells, and Stop holds the picture, the tile and the trend on the same moment.
+
+## Installation
+
+<InstallTabs item="thermal-camera" />
+
+This installs the block and every component it uses.
+
+## Usage
+
+```tsx
+import { ThermalCamera } from "@/components/thermal-camera";
+
+<ThermalCamera />;
+```
+
+With hardware, pass any source handle, the id of the channel the frames arrive on and the size of the array:
+
+```tsx
+import { useWebSocketSource } from "@/hooks/use-websocket-source";
+
+const source = useWebSocketSource("ws://camera.local/ws");
+
+<ThermalCamera
+  source={source}
+  channels={{ frame: "thermal" }}
+  rows={8}
+  columns={8}
+  warnAbove={45}
+  alarmAbove={60}
+/>;
+```
+
+The block keeps the newest frame in a ring buffer of `rows` times `columns` values. The picture reads it on every draw, and the tile and the trend read it once a second.
+
+## Props
+
+| Prop         | Type                 | Default            | Meaning                                                       |
+| ------------ | -------------------- | ------------------ | ------------------------------------------------------------- |
+| `source`     | `SourceHandle`       | its own mock       | A source whose device sends each frame as one `block` message |
+| `title`      | `string`             | `"Thermal camera"` |                                                               |
+| `layout`     | `"grid" \| "kiosk"`  | `"grid"`           | Kiosk fills 800×480 with the picture and three tiles          |
+| `channels`   | `Partial<{ frame }>` | `thermal`          | Channel id of the frames on your device                       |
+| `rows`       | `number`             | `24`               | Cells down                                                    |
+| `columns`    | `number`             | `32`               | Cells across                                                  |
+| `min`        | `number`             | the coldest cell   | Value painted in the first colour of the map                  |
+| `max`        | `number`             | the hottest cell   | Value painted in the last colour of the map                   |
+| `unit`       | `string`             | `"°C"`             |                                                               |
+| `warnAbove`  | `number`             | `40`               | Hottest reading above which the tile warns                    |
+| `alarmAbove` | `number`             | `60`               | Hottest reading above which the tile alarms                   |
+| `mirror`     | `boolean`            | `false`            | Swaps left and right, for a sensor that faces the viewer      |
+| `flip`       | `boolean`            | `false`            | Swaps top and bottom, for a sensor mounted upside down        |
+
+Everything else is in the block's source, which is yours to edit. See the [thermal grid](/docs/components/thermal-grid), the [sensor tile](/docs/components/sensor-tile) and the [strip chart](/docs/components/strip-chart).
+
+## What it watches
+
+The Hottest tile is the one to keep an eye on. It reads OK while the hottest cell is under `warnAbove`, warns above it and alarms above `alarmAbove`. Give `min` and `max` and the tile also shows where the reading sits in that range, and one colour stands for one temperature from frame to frame.
+
+The trend keeps an hour of readings at one a second and exports them as CSV. If frames stop arriving, the tile reports stale after ten seconds and the trend lines break, so a dead link does not read as a steady temperature. Stop is not a dead link. It holds the picture and pauses the trend, and Pause on the trend does the same.
+
+## Firmware
+
+The device sends each frame as one `block` message: the channel id in `ch`, one value per cell in `vs`, row by row from the top left, and cells per second in `sr`. A 32 by 24 array at 4 frames a second sends 768 values and `"sr": 3072`. Send whole frames only, since the buffer holds exactly one. The protocol carries numbers only, so fill a dead pixel before sending. See the [wire protocol](/docs/wire-protocol).
+
+## Ask your agent
+
+<AgentPrompt item="thermal-camera">
+  Start from ThermalCamera with the mock, then pass the real source, the frame channel id with the
+  channels prop, and rows and columns to match the array. Set warnAbove and alarmAbove to the
+  temperatures that matter, min and max for a fixed colour range, and mirror or flip if the picture
+  comes out the wrong way round. The device must send each frame as one block message.
+</AgentPrompt>

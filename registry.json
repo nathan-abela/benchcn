@@ -1417,6 +1417,33 @@
     },
     {
       "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+      "name": "thermal-camera",
+      "type": "registry:block",
+      "title": "Thermal camera",
+      "description": "Thermal camera dashboard block: the picture from a thermal array sensor with its colour scale and a cursor, the hottest reading on a tile that warns and alarms, and a trend of the hottest, mean and coldest cell, all held by one Run and Stop, with a kiosk layout for 800x480 screens.",
+      "files": [
+        {
+          "path": "registry/benchcn/blocks/thermal-camera/thermal-camera.tsx",
+          "type": "registry:component"
+        }
+      ],
+      "registryDependencies": [
+        "button",
+        "@benchcn/mock-device",
+        "@benchcn/source-store",
+        "@benchcn/use-ring-buffer",
+        "@benchcn/instrument",
+        "@benchcn/thermal-grid",
+        "@benchcn/sensor-tile",
+        "@benchcn/strip-chart"
+      ],
+      "categories": [
+        "blocks"
+      ],
+      "docs": "https://nathan-abela.github.io/benchcn/docs/blocks/thermal-camera"
+    },
+    {
+      "$schema": "https://ui.shadcn.com/schema/registry-item.json",
       "name": "weather-station",
       "type": "registry:block",
       "title": "Weather station",
