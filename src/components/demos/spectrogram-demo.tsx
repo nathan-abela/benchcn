@@ -2,6 +2,7 @@ import { type ReactElement, useCallback, useMemo, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import type { ColorMapName } from "@/registry/benchcn/lib/color-maps";
+import { FOCUSABLE_DISABLED } from "@/registry/benchcn/lib/instrument";
 import { createMockDevice } from "@/registry/benchcn/lib/mock-device";
 import type { FrequencyScale } from "@/registry/benchcn/lib/spectrum-math";
 import {
@@ -81,6 +82,9 @@ export function SpectrogramDemo(): ReactElement {
               variant="outline"
               size="icon-sm"
               aria-label="Shorter FFT"
+              disabled={fftSize <= MIN_FFT_SIZE}
+              focusableWhenDisabled
+              className={FOCUSABLE_DISABLED}
               onClick={() => setFftSize((n) => Math.max(MIN_FFT_SIZE, n / 2))}
             >
               −
@@ -89,6 +93,9 @@ export function SpectrogramDemo(): ReactElement {
               variant="outline"
               size="icon-sm"
               aria-label="Longer FFT"
+              disabled={fftSize >= MAX_FFT_SIZE}
+              focusableWhenDisabled
+              className={FOCUSABLE_DISABLED}
               onClick={() => setFftSize((n) => Math.min(MAX_FFT_SIZE, n * 2))}
             >
               +
