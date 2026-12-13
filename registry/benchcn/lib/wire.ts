@@ -14,7 +14,10 @@ export type WireSample = {
   t?: number;
 };
 
-/** A block of evenly spaced numeric samples, for scopes and logic analyzers. */
+/**
+ * A block of evenly spaced numeric samples, for scopes and logic analyzers. A thermal array sends
+ * each frame as one block, row by row, with `sr` as cells per second.
+ */
 export type WireBlock = {
   ch: string;
   vs: number[];

@@ -1047,6 +1047,17 @@ export const props: Record<string, PropsDoc> = {
       description: "Blends from one cell to the next. Off paints every cell as a hard square.",
       default: "false",
     },
+    mirror: {
+      type: "boolean",
+      description:
+        "Swaps left and right, for a sensor that faces the person looking at the screen.",
+      default: "false",
+    },
+    flip: {
+      type: "boolean",
+      description: "Swaps top and bottom, for a sensor mounted upside down.",
+      default: "false",
+    },
     running: { type: "boolean", description: "Stop freezes the frame.", default: "true" },
     title: { type: "ReactNode", description: "Header label.", default: '"Thermal grid"' },
   },

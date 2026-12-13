@@ -8,6 +8,7 @@ import {
   colorRange,
   frameStats,
   moveCell,
+  orientFrame,
   paintFrame,
   smoothScale,
   upsample,
@@ -135,6 +136,35 @@ describe("cellIndex", () => {
   it("should be undone by cellOf", () => {
     // #then
     expect(cellOf(69, 32)).toEqual({ row: 2, column: 5 });
+  });
+});
+
+describe("orientFrame", () => {
+  // Two rows of three: 1 2 3 over 4 5 6.
+  const frame = [1, 2, 3, 4, 5, 6];
+
+  function orient(mirror: boolean, flip: boolean): number[] {
+    return Array.from(orientFrame(frame, 2, 3, mirror, flip, new Float32Array(6)));
+  }
+
+  it("should keep a frame as it comes when neither is set", () => {
+    // #then
+    expect(orient(false, false)).toEqual([1, 2, 3, 4, 5, 6]);
+  });
+
+  it("should swap left and right when mirrored", () => {
+    // #then
+    expect(orient(true, false)).toEqual([3, 2, 1, 6, 5, 4]);
+  });
+
+  it("should swap top and bottom when flipped", () => {
+    // #then
+    expect(orient(false, true)).toEqual([4, 5, 6, 1, 2, 3]);
+  });
+
+  it("should turn the frame half a turn with both", () => {
+    // #then
+    expect(orient(true, true)).toEqual([6, 5, 4, 3, 2, 1]);
   });
 });
 

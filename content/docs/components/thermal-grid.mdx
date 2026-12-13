@@ -74,7 +74,7 @@ The ring marks the hottest cell of the frame. Min, Max and Mean cover every cell
 
 A cell that is not a finite number is drawn empty and left out of the readouts. The wire protocol carries numbers only, so fill a dead pixel on the device before sending the frame.
 
-Sensors number their pixels from their own corner, and the picture is mirrored or not depending on which way the sensor faces. If it comes out flipped, reorder the array inside `data`.
+Sensors number their pixels from their own corner, and the picture is mirrored or not depending on which way the sensor faces. `mirror` swaps left and right and `flip` swaps top and bottom. Rows and columns in the readouts are counted on the picture as shown.
 
 ## Sensors
 
@@ -124,6 +124,14 @@ Values are blended in a straight line between the middles of neighbouring cells,
 />
 ```
 
+### A sensor that faces you
+
+A sensor pointed at the person looking at the screen shows them the wrong way round, like a camera that is not mirrored. `mirror` turns it into a mirror image. Add `flip` for a sensor mounted upside down, and both together turn the picture half a turn.
+
+```tsx
+<ThermalGrid data={data} rows={8} columns={8} mirror />
+```
+
 ### Another unit
 
 Convert in the source, as [data sources](/docs/data-sources#converting-units) describes, and name the unit here.
@@ -155,7 +163,7 @@ Under `prefers-reduced-motion` the picture is redrawn four times a second.
 
 <AgentPrompt item="thermal-grid">
   Use one ThermalGrid per sensor. Pass rows and columns to match the array and data as one value per
-  cell, row by row from the top left, reordering it if the picture is flipped. Leave min and max out
-  to follow the frame, or set both to keep one colour for one temperature. Keep hard cells for an 8
-  by 8 sensor unless the user asks for a smooth picture.
+  cell, row by row from the top left. Set mirror or flip if the picture comes out the wrong way
+  round. Leave min and max out to follow the frame, or set both to keep one colour for one
+  temperature. Keep hard cells for an 8 by 8 sensor unless the user asks for a smooth picture.
 </AgentPrompt>

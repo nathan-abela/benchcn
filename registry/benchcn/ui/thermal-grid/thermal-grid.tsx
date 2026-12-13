@@ -32,6 +32,7 @@ import {
   colorRange,
   frameStats,
   moveCell,
+  orientFrame,
   paintFrame,
   smoothScale,
   type ThermalCell,
@@ -78,6 +79,10 @@ export type ThermalRootProps = ComponentProps<"div"> & {
   colorMap?: ColorMap;
   /** Blends from one cell to the next. Off paints every cell as a hard square. */
   smooth?: boolean;
+  /** Swaps left and right, for a sensor that faces the person looking at the screen. */
+  mirror?: boolean;
+  /** Swaps top and bottom, for a sensor mounted upside down. */
+  flip?: boolean;
   running?: boolean;
 };
 
@@ -98,6 +103,8 @@ type ThermalContextValue = {
   /** The stops of the colour map, as a CSS gradient lists them. */
   colors: string;
   smooth: boolean;
+  mirror: boolean;
+  flip: boolean;
   running: boolean;
   cursor: ThermalCell | null;
   setCursor: (cursor: ThermalCell | null) => void;
@@ -185,6 +192,8 @@ function Root({
   unit = "°C",
   colorMap = "inferno",
   smooth = false,
+  mirror = false,
+  flip = false,
   running = true,
   className,
   ...props
@@ -213,6 +222,8 @@ function Root({
       unit,
       colors,
       smooth,
+      mirror,
+      flip,
       running,
       cursor,
       setCursor,
@@ -227,6 +238,8 @@ function Root({
       unit,
       colors,
       smooth,
+      mirror,
+      flip,
       running,
       cursor,
       setCursor,
@@ -279,11 +292,26 @@ function readingAt(frame: Float32Array, cell: ThermalCell, columns: number): The
 export type ThermalScreenProps = ComponentProps<"div">;
 
 function Screen({ className, style, ...props }: ThermalScreenProps): ReactElement {
-  const { data, rows, columns, min, max, unit, colors, smooth, running, cursor, setCursor, store } =
-    useThermal();
+  const {
+    data,
+    rows,
+    columns,
+    min,
+    max,
+    unit,
+    colors,
+    smooth,
+    mirror,
+    flip,
+    running,
+    cursor,
+    setCursor,
+    store,
+  } = useThermal();
   const cells = rows * columns;
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const held = useRef<Float32Array | null>(null);
+  const turned = useRef<Float32Array | null>(null);
   const picture = useRef<Picture | null>(null);
 
   const draw = useCallback(
@@ -303,7 +331,12 @@ function Screen({ className, style, ...props }: ThermalScreenProps): ReactElemen
           for (let i = 0; i < cells; i += 1) held.current[i] = next[i];
         }
       }
-      const frame = held.current;
+      let frame = held.current;
+      // Turned on the way to the screen, so a held frame still follows `mirror` and `flip`.
+      if (frame && (mirror || flip)) {
+        if (turned.current?.length !== cells) turned.current = new Float32Array(cells);
+        frame = orientFrame(frame, rows, columns, mirror, flip, turned.current);
+      }
       const stats = frame && frameStats(frame, cells);
       if (!frame || !stats) {
         if (store.get().ready) store.publish(EMPTY_SNAPSHOT, time);
@@ -355,7 +388,7 @@ function Screen({ className, style, ...props }: ThermalScreenProps): ReactElemen
         time,
       );
     },
-    [data, rows, columns, cells, min, max, colors, smooth, running, cursor, store],
+    [data, rows, columns, cells, min, max, colors, smooth, mirror, flip, running, cursor, store],
   );
 
   useCanvas(canvasRef, { draw, running });

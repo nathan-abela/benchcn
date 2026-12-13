@@ -91,6 +91,27 @@ export function moveCell(
   };
 }
 
+/**
+ * Copies a frame into `out` the way the screen shows it: `mirror` swaps left and right, `flip`
+ * swaps top and bottom, and both together turn it half a turn.
+ */
+export function orientFrame(
+  frame: ArrayLike<number>,
+  rows: number,
+  columns: number,
+  mirror: boolean,
+  flip: boolean,
+  out: Float32Array,
+): Float32Array {
+  for (let row = 0; row < rows; row += 1) {
+    const from = (flip ? rows - 1 - row : row) * columns;
+    for (let column = 0; column < columns; column += 1) {
+      out[row * columns + column] = frame[from + (mirror ? columns - 1 - column : column)];
+    }
+  }
+  return out;
+}
+
 /** How many pixels a smooth picture gives each cell along one side. */
 export function smoothScale(rows: number, columns: number): number {
   return Math.max(1, Math.floor(SMOOTH_PIXELS / Math.max(rows, columns)));
