@@ -1,3 +1,4 @@
+import { Link } from "@tanstack/react-router";
 import { MotionConfig } from "motion/react";
 import { lazy, type ReactElement, Suspense, useEffect, useRef, useState } from "react";
 
@@ -156,6 +157,21 @@ export function Studio(): ReactElement {
                 ) : null}
               </div>
             ) : null}
+            <section className="grid gap-1.5 border-b p-4 text-sm md:hidden">
+              <h2 className="font-medium">Studio is a desktop editor</h2>
+              <p className="text-muted-foreground text-pretty">
+                Arrange components on a grid, bind each one to a channel and export the dashboard as
+                one file. On a phone you can watch a layout run, read its code and share it. To
+                build your own, open this page on a wider screen.
+              </p>
+              <Link
+                to="/docs/$"
+                params={{ _splat: "studio" }}
+                className="w-fit underline underline-offset-4"
+              >
+                How Studio works
+              </Link>
+            </section>
             <div
               ref={canvas}
               className={cn(
