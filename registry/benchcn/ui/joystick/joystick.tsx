@@ -149,8 +149,16 @@ export function Joystick({
   };
   const resolveRef = useRef(resolve);
 
+  const stop = () => {
+    pointer.current = null;
+    keys.current.clear();
+    publish(ZERO, "idle");
+  };
+  const stopRef = useRef(stop);
+
   useEffect(() => {
     resolveRef.current = resolve;
+    stopRef.current = stop;
   });
 
   useEffect(() => {
@@ -161,12 +169,22 @@ export function Joystick({
   }, [rate]);
 
   useEffect(() => {
-    if (!disabled || isZero(current.current.vector)) return;
-    current.current = { vector: ZERO, source: "idle" };
-    setVector(ZERO);
-    setSource("idle");
-    onChangeRef.current(ZERO);
+    if (disabled) stopRef.current();
   }, [disabled]);
+
+  // The send timer outlives the input in a hidden tab: frames pause, so a gamepad's release is
+  // never read. Unmounting mid-hold has no release at all.
+  useEffect(() => {
+    const end = () => stopRef.current();
+    const onVisibility = () => {
+      if (document.visibilityState === "hidden") end();
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisibility);
+      end();
+    };
+  }, []);
 
   useEffect(() => {
     if (!gamepad || typeof navigator === "undefined" || !navigator.getGamepads) return;
@@ -174,17 +192,26 @@ export function Joystick({
     const poll = () => {
       const pad = [...navigator.getGamepads()].find((g) => g?.connected);
       setPadConnected(Boolean(pad));
-      if (pad && !pointer.current && keys.current.size === 0) {
-        const stick = applyDeadzone({ x: pad.axes[0] ?? 0, y: -(pad.axes[1] ?? 0) }, deadzone);
+      if (!pointer.current && keys.current.size === 0) {
+        // An unplugged gamepad reads as a centred stick, or its last push would keep driving.
+        const stick = pad
+          ? applyDeadzone({ x: pad.axes[0] ?? 0, y: -(pad.axes[1] ?? 0) }, deadzone)
+          : ZERO;
+        const { vector: sent } = current.current;
+        // Small changes are jitter, but a return to centre always counts.
         const changed =
-          Math.abs(stick.x - current.current.vector.x) > 0.01 ||
-          Math.abs(stick.y - current.current.vector.y) > 0.01;
+          Math.abs(stick.x - sent.x) > 0.01 ||
+          Math.abs(stick.y - sent.y) > 0.01 ||
+          (isZero(stick) && !isZero(sent));
         if (changed) resolveRef.current(stick);
       }
       frame = requestAnimationFrame(poll);
     };
     frame = requestAnimationFrame(poll);
-    return () => cancelAnimationFrame(frame);
+    return () => {
+      cancelAnimationFrame(frame);
+      if (current.current.source === "gamepad") resolveRef.current();
+    };
   }, [gamepad, deadzone]);
 
   const onPointerDown = (event: PointerEvent<HTMLButtonElement>) => {

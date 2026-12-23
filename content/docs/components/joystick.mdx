@@ -36,7 +36,7 @@ export function Drive() {
 
 ## Stopping is the device's job too
 
-The joystick sends a zero when input stops, but a dropped connection sends nothing at all. The firmware should stop on its own when drive commands stop arriving for about half a second. The mock robot does, and logs it.
+The joystick sends a zero when input stops, including when a gamepad is unplugged, the tab is hidden or the component unmounts. But a dropped connection sends nothing at all. The firmware should stop on its own when drive commands stop arriving for about half a second. The mock robot does, and logs it.
 
 ## Props
 
