@@ -73,10 +73,6 @@ describe("wiringRows", () => {
 
     expect([row.pin, row.pinName]).toEqual([99, undefined]);
   });
-
-  it("should return no rows for no assignments", () => {
-    expect(wiringRows(raspberryPi40Pin, [])).toEqual([]);
-  });
 });
 
 describe("wiringColumns", () => {

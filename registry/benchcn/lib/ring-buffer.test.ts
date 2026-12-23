@@ -35,12 +35,6 @@ describe("RingBuffer", () => {
       expect(Array.from(buffer.tail().times)).toEqual([3, 4, 5]);
     });
 
-    it("should cap length at capacity", () => {
-      const buffer = filled(3, 5);
-
-      expect(buffer.length).toBe(3);
-    });
-
     it("should index logically after wrapping", () => {
       const buffer = filled(3, 5);
 

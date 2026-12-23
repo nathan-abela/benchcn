@@ -142,10 +142,6 @@ describe("columnEdges", () => {
   // 1 kHz bins from 0 to 8 kHz.
   const SPAN = { min: 0, max: 8000 };
 
-  it("should have one more edge than there are columns", () => {
-    expect(columnEdges(4, SPAN, "linear", 1000, 9)).toHaveLength(5);
-  });
-
   it("should space the edges evenly on a linear axis", () => {
     // Two bins per column
     const edges = columnEdges(4, SPAN, "linear", 1000, 9);

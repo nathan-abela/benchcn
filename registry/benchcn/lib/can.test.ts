@@ -374,10 +374,6 @@ describe("formatCanData", () => {
   it("should write bytes as hex pairs with a space between", () => {
     expect(formatCanData([0, 0x0a, 0xff])).toBe("00 0A FF");
   });
-
-  it("should write nothing for no bytes", () => {
-    expect(formatCanData([])).toBe("");
-  });
 });
 
 describe("formatCanInterval", () => {

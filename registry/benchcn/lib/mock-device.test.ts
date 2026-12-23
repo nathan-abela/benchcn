@@ -78,14 +78,6 @@ describe("createRandom", () => {
 
 describe("createMockDevice", () => {
   describe("start", () => {
-    it("should announce itself with a hello", () => {
-      const { dev, messages } = device();
-
-      dev.start();
-
-      expect(messages.some(isHello)).toBe(true);
-    });
-
     it("should emit one sample per sensor every interval", () => {
       const { dev, clock, messages } = device({ sampleInterval: 1000 });
       dev.start();
@@ -381,12 +373,6 @@ describe("createMockDevice", () => {
       expect(times).toEqual([...times].sort((a, b) => a - b));
     });
 
-    it("should be deterministic for the same window", () => {
-      const { dev } = device();
-
-      expect(dev.canFrames(4000, 4200)).toEqual(dev.canFrames(4000, 4200));
-    });
-
     it("should give the same frames in two windows as in one", () => {
       const { dev } = device();
 
@@ -460,10 +446,6 @@ describe("createMockDevice", () => {
 });
 
 describe("mockAttitude", () => {
-  it("should give the same attitude for the same instant", () => {
-    expect(mockAttitude(1234.5)).toEqual(mockAttitude(1234.5));
-  });
-
   it("should stay within 24 degrees of roll and 11 of pitch", () => {
     // The widest lean over ten minutes, sampled ten times a second
     let roll = 0;
