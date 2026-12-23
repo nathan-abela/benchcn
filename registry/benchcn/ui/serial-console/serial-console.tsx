@@ -8,6 +8,7 @@ import {
   type ReactElement,
   type ReactNode,
   useEffect,
+  useId,
   useRef,
   useState,
 } from "react";
@@ -62,6 +63,39 @@ export function formatTimestamp(t: number | undefined): string {
   return `+${t.toFixed(3)}s`;
 }
 
+const filterLevels = (lines: ConsoleLine[], levels?: WireLogLevel[]): ConsoleLine[] =>
+  levels ? lines.filter((l) => !l.level || levels.includes(l.level)) : lines;
+
+const sameLine = (a: ConsoleLine, b: ConsoleLine): boolean =>
+  a.text === b.text && a.t === b.t && a.level === b.level && a.direction === b.direction;
+
+/**
+ * How many lines `next` adds after the end of `previous`. A capped log drops old lines as new ones
+ * arrive, so its length stops growing, and ids may be indexes. The last known line is found by its
+ * content instead, and by the lines before it when the same text repeats.
+ */
+export function countNewLines(
+  previous: readonly ConsoleLine[],
+  next: readonly ConsoleLine[],
+): number {
+  let end = -1;
+  let longest = 0;
+  for (let i = next.length - 1; i >= longest; i--) {
+    let run = 0;
+    while (
+      run <= i &&
+      run < previous.length &&
+      sameLine(previous[previous.length - 1 - run], next[i - run])
+    )
+      run++;
+    if (run > longest) {
+      longest = run;
+      end = i;
+    }
+  }
+  return next.length - 1 - end;
+}
+
 export function SerialConsole({
   lines,
   onCommand,
@@ -76,26 +110,29 @@ export function SerialConsole({
   children,
   ...props
 }: SerialConsoleProps): ReactElement {
+  const id = useId();
   const logRef = useRef<HTMLDivElement>(null);
   const [following, setFollowing] = useState(true);
   const [unseen, setUnseen] = useState(0);
   const [draft, setDraft] = useState("");
   const [history, setHistory] = useState<string[]>([]);
   const [historyIndex, setHistoryIndex] = useState<number | null>(null);
-  const seen = useRef(lines.length);
+  const seen = useRef(lines);
 
-  const visible = levels ? lines.filter((l) => !l.level || levels.includes(l.level)) : lines;
+  const visible = filterLevels(lines, levels);
 
   useEffect(() => {
     const element = logRef.current;
     if (!element) return;
     if (following) {
       element.scrollTop = element.scrollHeight;
-      seen.current = lines.length;
-    } else if (lines.length > seen.current) {
-      setUnseen(lines.length - seen.current);
+    } else {
+      const added = lines.slice(lines.length - countNewLines(seen.current, lines));
+      const shown = filterLevels(added, levels).length;
+      setUnseen((n) => Math.min(n + shown, filterLevels(lines, levels).length));
     }
-  }, [lines, following]);
+    seen.current = lines;
+  }, [lines, levels, following]);
 
   const onScroll = () => {
     const element = logRef.current;
@@ -226,12 +263,12 @@ export function SerialConsole({
 
       {onCommand ? (
         <form onSubmit={submit} className="flex items-center gap-2">
-          <label className="sr-only" htmlFor="serial-console-input">
+          <label className="sr-only" htmlFor={`${id}-input`}>
             Command
           </label>
           <span className="text-muted-foreground font-mono text-sm select-none">&gt;</span>
           <input
-            id="serial-console-input"
+            id={`${id}-input`}
             value={draft}
             onChange={(event) => setDraft(event.target.value)}
             onKeyDown={onKeyDown}
