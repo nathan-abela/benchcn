@@ -315,6 +315,32 @@
     },
     {
       "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+      "name": "compass",
+      "type": "registry:ui",
+      "title": "Compass",
+      "description": "Heading display for a robot, drone, rover or wind vane: a card that turns under a fixed lubber line and always takes the short way round, the heading as three digits with its compass point, and an optional target drawn as a marker on the card with the turn to reach it.",
+      "files": [
+        {
+          "path": "registry/benchcn/ui/compass/compass.tsx",
+          "type": "registry:ui",
+          "target": "components/ui/compass.tsx"
+        },
+        {
+          "path": "registry/benchcn/lib/compass.ts",
+          "type": "registry:lib"
+        }
+      ],
+      "registryDependencies": [
+        "@benchcn/tokens",
+        "@benchcn/instrument"
+      ],
+      "categories": [
+        "readouts"
+      ],
+      "docs": "https://nathan-abela.github.io/benchcn/docs/components/compass"
+    },
+    {
+      "$schema": "https://ui.shadcn.com/schema/registry-item.json",
       "name": "setpoint-input",
       "type": "registry:ui",
       "title": "Setpoint input",

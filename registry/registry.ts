@@ -228,6 +228,20 @@ export const registry: RegistryItem[] = [
     docs: docsUrl("components/attitude-indicator"),
   },
   {
+    name: "compass",
+    type: "registry:ui",
+    title: "Compass",
+    description:
+      "Heading display for a robot, drone, rover or wind vane: a card that turns under a fixed lubber line and always takes the short way round, the heading as three digits with its compass point, and an optional target drawn as a marker on the card with the turn to reach it.",
+    files: [
+      { path: "registry/benchcn/ui/compass/compass.tsx", type: "registry:ui" },
+      { path: "registry/benchcn/lib/compass.ts", type: "registry:lib" },
+    ],
+    registryDependencies: [`${ns}/tokens`, `${ns}/instrument`],
+    categories: ["readouts"],
+    docs: docsUrl("components/compass"),
+  },
+  {
     name: "setpoint-input",
     type: "registry:ui",
     title: "Setpoint input",

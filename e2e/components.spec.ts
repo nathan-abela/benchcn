@@ -23,6 +23,7 @@ const COMPONENTS = [
   "alarm-list",
   "odometry-plot",
   "attitude-indicator",
+  "compass",
   "strip-chart",
   "status-led",
   "seven-segment",

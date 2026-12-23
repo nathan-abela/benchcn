@@ -8,6 +8,7 @@ import attitudeIndicatorSource from "./attitude-indicator-demo.tsx?raw";
 import batteryIndicatorSource from "./battery-indicator-demo.tsx?raw";
 import bitfieldDiagramSource from "./bitfield-diagram-demo.tsx?raw";
 import characterLcdSource from "./character-lcd-demo.tsx?raw";
+import compassSource from "./compass-demo.tsx?raw";
 import connectionStatusSource from "./connection-status-demo.tsx?raw";
 import dPadSource from "./d-pad-demo.tsx?raw";
 import emergencyStopSource from "./emergency-stop-demo.tsx?raw";
@@ -167,6 +168,11 @@ export const demos: Record<string, Demo> = {
     ),
     source: attitudeIndicatorSource,
     placeholder: { base: 613, sm: 535, md: 431, lg: 557 },
+  },
+  compass: {
+    component: lazy(() => import("./compass-demo").then((m) => ({ default: m.CompassDemo }))),
+    source: compassSource,
+    placeholder: { base: 677, sm: 535, md: 451, lg: 557 },
   },
   robot: {
     component: lazy(() => import("./robot-demo").then((m) => ({ default: m.RobotDemo }))),

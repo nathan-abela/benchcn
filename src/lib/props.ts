@@ -599,6 +599,26 @@ export const props: Record<string, PropsDoc> = {
     },
     title: { type: "ReactNode", description: "Header label.", default: '"Attitude"' },
   },
+  compass: {
+    heading: {
+      type: "number | null",
+      description:
+        "Degrees clockwise from north, so 90 is east. Any number, wrapped into 0 to 360. Without a number the readout shows `--`.",
+      required: true,
+    },
+    target: {
+      type: "number | null",
+      description:
+        "The heading asked for, in the same degrees. Draws a marker on the card and adds the target and the turn to it to the readouts.",
+    },
+    precision: { type: "number", description: "Decimal places in the readouts.", default: "0" },
+    color: {
+      type: "string",
+      description: "Colour of the lubber line. Any CSS colour.",
+      default: "var(--primary)",
+    },
+    title: { type: "ReactNode", description: "Header label.", default: `"Compass"` },
+  },
   "alarm-list": {
     alarms: {
       type: "AlarmRecord[]",

@@ -52,6 +52,7 @@ Docs: https://nathan-abela.github.io/benchcn (every page also at `<url>.md`; ind
 | Drive a robot by touch, keys or gamepad (teleop)                 | `joystick`                                          | `onChange` gets `{ x, y }` at `rate` Hz and one zero on release; send velocities with `send`, not `command`.        |
 | Where a robot has been                                           | `odometry-plot`                                       | `path` and `pose` from `usePoseTrail(source)`.                                                                      |
 | Which way up a robot, drone or gimbal is (roll and pitch)        | `attitude-indicator`                                  | `roll`, `pitch` in degrees, positive with the right side down and the nose up; `invertRoll`, `invertPitch`, `precision`, `color`. |
+| Which way a robot, drone or wind vane points (heading)           | `compass`                                             | `heading` in degrees clockwise from north, optional `target` for a marker and the turn to it, `precision`, `color`. Convert a ROS or odometry yaw with `headingFromYaw` from `@/lib/compass`. |
 | Whole dashboard in one go                                        | blocks `power-bench`, `robot`, `signal-analyzer`, `thermal-camera`, `plant-monitor`, `weather-station` | Start here, then edit. Each takes `source`, `channels` and `layout="kiosk"`.                                       |
 
 ## Pick a data source by the situation

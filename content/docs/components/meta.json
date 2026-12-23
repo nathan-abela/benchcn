@@ -6,6 +6,7 @@
     "alarm-list",
     "attitude-indicator",
     "battery-indicator",
+    "compass",
     "connection-status",
     "meter-readout",
     "odometry-plot",

@@ -1,0 +1,171 @@
+---
+title: Compass
+description: Heading display for a robot, drone, rover or wind vane, with a card that turns the short way round under a fixed lubber line, a target marker and the turn to reach it as text.
+---
+
+<ComponentPreview name="compass" />
+
+The large one follows the mock robot, which steers to the target. Move the slider and the marker jumps to the new target, then the card turns until the lubber line at the top seats in it. Drag the card with a mouse to turn it by hand. Wind vane has no target, and the last one has no reading, so it draws no card at all.
+
+## Installation
+
+<InstallTabs item="compass" />
+
+## Usage
+
+`heading` is a plain number in degrees, clockwise from north. Sample ten times a second so the card moves smoothly.
+
+```tsx
+import { useWebSocketSource } from "@/hooks/use-websocket-source";
+import { Compass } from "@/components/ui/compass";
+
+export function Bearing() {
+  const { readings } = useWebSocketSource("ws://rover.local/ws");
+  const heading = readings.compass?.v;
+  return <Compass heading={typeof heading === "number" ? heading : null} />;
+}
+```
+
+The firmware sends the heading as a [sample](/docs/wire-protocol).
+
+```json
+{ "ch": "compass", "v": 47.5, "u": "°" }
+```
+
+The mock device has no compass. Its `heading` channel is a yaw, which counts the other way, so convert it as described under [Which way is positive](#which-way-is-positive).
+
+```tsx
+import { useMockDevice } from "@/hooks/use-mock-device";
+import { headingFromYaw } from "@/lib/compass";
+
+const { readings } = useMockDevice({ sampleInterval: 100 });
+const yaw = readings.heading?.v;
+
+<Compass heading={typeof yaw === "number" ? headingFromYaw(yaw) : null} />;
+```
+
+## Anatomy
+
+```tsx
+import { Heading } from "@/components/ui/compass";
+
+<Heading.Root heading={heading} target={target}>
+  <Heading.Card />
+  <Heading.Readout />
+</Heading.Root>;
+```
+
+`Compass` is `Heading.Root` with the bezel, a title, the card and the readout. Use the parts to put the card in your own panel or to leave the readout out.
+
+## Props
+
+<PropsTable of="compass" />
+
+## Which way is positive
+
+The component expects a compass heading: 0° is north, 90° is east, and the number grows as the vehicle turns right.
+
+Odometry and ROS do not. [REP 103](https://github.com/ros-infrastructure/rep/blob/master/rep-0103.rst) counts yaw counterclockwise, with zero pointing east for a geographic pose. The mock device's `heading` channel, [`usePoseTrail`](/docs/components/odometry-plot) and `quaternionToHeading` in the [rosbridge source](/docs/hooks/use-rosbridge-source) all count that way. `headingFromYaw` converts it.
+
+```tsx
+import { headingFromYaw } from "@/lib/compass";
+
+headingFromYaw(0); // 90, east
+headingFromYaw(90); // 0, north
+headingFromYaw(-90); // 180, south
+```
+
+The result is only a compass heading if the frame's x axis points east. An odometry frame is not tied to north, so its yaw is a heading relative to wherever that frame's x axis points.
+
+The component does not correct for magnetic declination. Pass a true heading if that is what the dashboard should show.
+
+## How the card is read
+
+The lubber line is the fixed mark at the top. It stands for the nose of the vehicle, and the heading is whatever mark of the card sits under it. Turn right and the card turns left.
+
+The card has a mark every 5°, a longer one every 10°, and a letter or a number every 30°. Under 180 px wide the numbers go and the four letters stay, and under 140 px the 5° marks go too.
+
+The card always takes the short way round. From 359° to 1° it turns 2°, not 358° back through south.
+
+A heading outside 0° to 360° wraps, so -90 reads 270°. A value that is missing or not a finite number reads `--` and the card is removed, not drawn pointing north.
+
+### Compass points
+
+The readout names the nearest of sixteen points. Each covers 22.5° centred on its own bearing, so north runs from 348.75° to 11.25°. A boundary belongs to the sector that starts on it, so 11.25° reads NNE. The points and the names read to a screen reader, such as north-north east, are the ones in [FAA Order 7340.2P](https://www.faa.gov/air_traffic/publications/atpubs/cnt_html/appendix_f.html).
+
+| Point | Sector             | Point | Sector             |
+| ----- | ------------------ | ----- | ------------------ |
+| N     | 348.75° to 11.25°  | S     | 168.75° to 191.25° |
+| NNE   | 11.25° to 33.75°   | SSW   | 191.25° to 213.75° |
+| NE    | 33.75° to 56.25°   | SW    | 213.75° to 236.25° |
+| ENE   | 56.25° to 78.75°   | WSW   | 236.25° to 258.75° |
+| E     | 78.75° to 101.25°  | W     | 258.75° to 281.25° |
+| ESE   | 101.25° to 123.75° | WNW   | 281.25° to 303.75° |
+| SE    | 123.75° to 146.25° | NW    | 303.75° to 326.25° |
+| SSE   | 146.25° to 168.75° | NNW   | 326.25° to 348.75° |
+
+## Examples
+
+### A target
+
+`target` is the heading the vehicle was asked to hold. It rides the card as a marker, and the readout adds the target and the turn that reaches it the short way. Pass `null` while the target is not known and both read `--`.
+
+```tsx
+<Compass heading={heading} target={setpoints.course?.confirmed ?? null} />
+```
+
+Use `headingError` for the same number in your own code, ex. to colour a tile when the vehicle is more than 10° off. Positive is a turn to the right.
+
+```tsx
+import { headingError } from "@/lib/compass";
+
+headingError(350, 10); // 20
+headingError(10, 350); // -20
+```
+
+### A sensor good to a tenth of a degree
+
+```tsx
+<Compass title="Gimbal" heading={pan} precision={1} />
+```
+
+### The card alone
+
+The card fills the width it is given and stays square, down to about 120 px.
+
+```tsx
+<Heading.Root heading={heading} className="w-32">
+  <Heading.Card />
+</Heading.Root>
+```
+
+### Colour
+
+`color` sets the lubber line. The card stays `--foreground`.
+
+```tsx
+<Compass heading={heading} color="var(--channel-1)" />
+```
+
+## Theming
+
+The bezel, labels and readouts use shadcn tokens. The card and the outline of the target marker use `--foreground`, and the marker is filled with `--background`. The lubber line uses `--primary` unless `color` is set.
+
+## Accessibility
+
+The card is an image named with the heading and its point in words, for example "Heading 45 degrees north-east", or "Heading unknown" without a reading. With a target the name goes on, "target 90 degrees east, 45 degrees right". It is not a live region, because it changes many times a second. The readouts under it are real text, with the direction of the turn written as a word.
+
+The target marker is told from the lubber line by shape, an outline against a solid mark, not by hue. Nothing on the component takes focus.
+
+Between samples the card glides for a tenth of a second. Under `prefers-reduced-motion` it moves straight to each new sample.
+
+## Ask your agent
+
+<AgentPrompt item="compass">
+  Pass heading in degrees clockwise from north from the source's readings, or null while there is no
+  number. If the source reports a yaw counted counterclockwise from east, as ROS, odometry and the
+  mock device's heading channel do, convert it with headingFromYaw from the compass lib first. Pass
+  target only when the vehicle has a commanded heading. Sample at ten times a second or faster. Do
+  not smooth the heading or unwrap it in component state, the card already takes the short way
+  round.
+</AgentPrompt>
