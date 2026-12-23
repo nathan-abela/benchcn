@@ -102,9 +102,9 @@ export const registry: RegistryItem[] = [
     type: "registry:lib",
     title: "Mock device",
     description:
-      "Deterministic simulated bench device: slow sensors, roll and pitch from an inertial sensor, waveform channels, a thermal array, I2C traffic, a relay with acknowledgement latency and occasional faults. Powers every demo.",
+      "Deterministic simulated bench device: slow sensors, roll and pitch from an inertial sensor, waveform channels, a thermal array, a small CAN bus, I2C traffic, a relay with acknowledgement latency and occasional faults. Powers every demo.",
     files: [{ path: "registry/benchcn/lib/mock-device.ts", type: "registry:lib" }],
-    registryDependencies: [`${ns}/wire`],
+    registryDependencies: [`${ns}/wire`, `${ns}/can`],
     categories: ["data"],
     docs: docsUrl("data-sources"),
   },
@@ -153,6 +153,19 @@ export const registry: RegistryItem[] = [
     files: [{ path: "registry/benchcn/lib/color-maps.ts", type: "registry:lib" }],
     categories: ["data"],
     docs: docsUrl("components/spectrogram"),
+  },
+  {
+    name: "can",
+    type: "registry:lib",
+    title: "CAN frames",
+    description:
+      "Classic CAN frames as a browser receives them: a frame type, a bus that counts every identifier, times its period and remembers which bytes changed, a filter by identifier or name, and an slcan (Lawicel ASCII) line parser, encoder and stream reader for serial CAN adapters such as the CANable.",
+    files: [
+      { path: "registry/benchcn/lib/can.ts", type: "registry:lib" },
+      { path: "registry/benchcn/lib/slcan.ts", type: "registry:lib" },
+    ],
+    categories: ["data"],
+    docs: docsUrl("components/can-monitor"),
   },
   {
     name: "use-canvas",
@@ -724,6 +737,24 @@ export const registry: RegistryItem[] = [
     registryDependencies: [`${ns}/tokens`, `${ns}/instrument`, `${ns}/wire`],
     categories: ["comms"],
     docs: docsUrl("components/serial-console"),
+  },
+  {
+    name: "can-monitor",
+    type: "registry:ui",
+    title: "CAN monitor",
+    description:
+      "Live CAN bus monitor for whole frames from an slcan USB adapter or a microcontroller bridge: one row for every identifier with its newest bytes, the bytes that just changed marked, its period and count, a trace of frames in arrival order, pause, clear, a filter by identifier or name, and names for known identifiers.",
+    files: [{ path: "registry/benchcn/ui/can-monitor/can-monitor.tsx", type: "registry:ui" }],
+    registryDependencies: [
+      "button",
+      "input",
+      "tabs",
+      `${ns}/tokens`,
+      `${ns}/instrument`,
+      `${ns}/can`,
+    ],
+    categories: ["comms"],
+    docs: docsUrl("components/can-monitor"),
   },
   {
     name: "boards",

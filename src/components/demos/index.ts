@@ -7,6 +7,7 @@ import alarmListSource from "./alarm-list-demo.tsx?raw";
 import attitudeIndicatorSource from "./attitude-indicator-demo.tsx?raw";
 import batteryIndicatorSource from "./battery-indicator-demo.tsx?raw";
 import bitfieldDiagramSource from "./bitfield-diagram-demo.tsx?raw";
+import canMonitorSource from "./can-monitor-demo.tsx?raw";
 import characterLcdSource from "./character-lcd-demo.tsx?raw";
 import compassSource from "./compass-demo.tsx?raw";
 import connectionStatusSource from "./connection-status-demo.tsx?raw";
@@ -310,6 +311,13 @@ export const demos: Record<string, Demo> = {
     ),
     source: weatherStationSource,
     placeholder: { base: 889, sm: 920, md: 451, lg: 483, xl: 478 },
+  },
+  "can-monitor": {
+    component: lazy(() =>
+      import("./can-monitor-demo").then((m) => ({ default: m.CanMonitorDemo })),
+    ),
+    source: canMonitorSource,
+    placeholder: { base: 426, sm: 386, md: 426, lg: 386 },
   },
   "serial-console": {
     component: lazy(() =>

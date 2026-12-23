@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { isCanFrame } from "./can";
 import {
   createMockDevice,
   createRandom,
@@ -437,6 +438,128 @@ describe("createMockDevice", () => {
 
       // #then
       expect(imaged.dev.readings()).toEqual(plain.dev.readings());
+    });
+  });
+
+  describe("canFrames", () => {
+    it("should send the fastest identifier a hundred times a second", () => {
+      // #given
+      const { dev } = device();
+
+      // #when
+      const frames = dev.canFrames(0, 1000);
+
+      // #then
+      expect(frames.filter((frame) => frame.id === 0x0c1)).toHaveLength(100);
+    });
+
+    it("should list frames oldest first", () => {
+      // #given
+      const { dev } = device();
+
+      // #when
+      const times = dev.canFrames(0, 1000).map((frame) => frame.time ?? 0);
+
+      // #then
+      expect(times).toEqual([...times].sort((a, b) => a - b));
+    });
+
+    it("should be deterministic for the same window", () => {
+      // #given
+      const { dev } = device();
+
+      // #then
+      expect(dev.canFrames(4000, 4200)).toEqual(dev.canFrames(4000, 4200));
+    });
+
+    it("should give the same frames in two windows as in one", () => {
+      // #given
+      const { dev } = device();
+
+      // #when
+      const split = [...dev.canFrames(1000, 1037), ...dev.canFrames(1037, 1100)];
+
+      // #then
+      expect(split).toEqual(dev.canFrames(1000, 1100));
+    });
+
+    it("should give nothing for an empty window", () => {
+      // #given
+      const { dev } = device();
+
+      // #then
+      expect(dev.canFrames(500, 500)).toEqual([]);
+    });
+
+    it("should count up by one in the last byte of the motor frame", () => {
+      // #given
+      const { dev } = device();
+
+      // #when
+      const counters = dev
+        .canFrames(0, 100)
+        .filter((frame) => frame.id === 0x1a0)
+        .map((frame) => frame.data[7]);
+
+      // #then
+      expect(counters).toEqual([1, 2, 3, 4, 5]);
+    });
+
+    it("should close the brake switch for the first two seconds of every eight", () => {
+      // #given
+      const { dev } = device();
+
+      // #when the first byte of the switch frame just after 1 s, 3 s and 9 s
+      const brake = [1000, 3000, 9000].map(
+        (t) => dev.canFrames(t, t + 50).find((frame) => frame.id === 0x3d0)?.data[0],
+      );
+
+      // #then
+      expect(brake).toEqual([1, 0, 1]);
+    });
+
+    it("should hear from the door only once every six seconds", () => {
+      // #given
+      const { dev } = device();
+
+      // #when
+      const door = dev.canFrames(0, 12_000).filter((frame) => frame.id === 0x5b2);
+
+      // #then
+      expect(door.map((frame) => frame.time)).toEqual([6000, 12_000]);
+    });
+
+    it("should carry one frame format with 29 bits", () => {
+      // #given
+      const { dev } = device();
+
+      // #when
+      const extended = dev.canFrames(0, 1000).filter((frame) => frame.extended);
+
+      // #then
+      expect(new Set(extended.map((frame) => frame.id))).toEqual(new Set([0x18ff50e5]));
+    });
+
+    it("should send only frames that fit classic CAN", () => {
+      // #given
+      const { dev } = device();
+
+      // #then
+      expect(dev.canFrames(0, 12_000).every(isCanFrame)).toBe(true);
+    });
+
+    it("should leave the sensor readings as they were", () => {
+      // #given two devices on one seed, one of which is asked for frames first
+      const plain = device();
+      const bussed = device();
+      bussed.dev.canFrames(0, 1000);
+
+      // #when
+      plain.dev.start();
+      bussed.dev.start();
+
+      // #then
+      expect(bussed.dev.readings()).toEqual(plain.dev.readings());
     });
   });
 });

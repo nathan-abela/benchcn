@@ -87,3 +87,9 @@ A thermal array is sampled on demand too, at any grid size. It looks at a wall n
 ```ts
 const frame = device.thermalFrame(Date.now(), 24, 32);
 ```
+
+It also listens to a small CAN bus, made up to look like a machine: wheel speeds every 10 ms, a motor frame every 20 ms with a counter in its last byte, a battery, a switch byte that changes for two seconds in every eight, a heartbeat, a door that reports only when it moves, and a charger on an extended identifier. Ask for the frames since you last asked and push them into the bus of a [CAN monitor](/docs/components/can-monitor).
+
+```ts
+const frames = device.canFrames(last, Date.now());
+```

@@ -32,6 +32,7 @@ const COMPONENTS = [
   "led-matrix",
   "led-bar",
   "serial-console",
+  "can-monitor",
   "pinout-header",
   "bitfield-diagram",
   "timing-diagram",

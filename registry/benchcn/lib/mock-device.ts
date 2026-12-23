@@ -1,8 +1,9 @@
 // benchcn.dev · mock-device
 // A simulated bench: slow sensors, a relay, a heater, a bench supply, a dimmable LED, a jog stage
 // and a small robot, all with acknowledgement latency, an inertial sensor, waveform channels, a
-// thermal array and log lines, all speaking the wire protocol. Deterministic for a given seed, so
-// demos and tests behave the same every run.
+// thermal array, a CAN bus and log lines, all speaking the wire protocol. Deterministic for a
+// given seed, so demos and tests behave the same every run.
+import type { CanFrame } from "@/registry/benchcn/lib/can";
 import {
   type WireAck,
   type WireChannelInfo,
@@ -55,6 +56,11 @@ export type MockDevice = {
    * degrees Celsius, row by row from the top left.
    */
   thermalFrame(t: number, rows: number, columns: number): Float32Array;
+  /**
+   * The frames a small CAN bus carried after `from` and up to `to` (both in ms), oldest first.
+   * Pass the time of the last call as `from` and no frame is missed or sent twice.
+   */
+  canFrames(from: number, to: number): CanFrame[];
 };
 
 const TAU = Math.PI * 2;
@@ -314,6 +320,90 @@ const THERMAL_SCENE = {
   spread: 0.16,
   noise: 0.15,
 };
+
+type CanMessage = {
+  id: number;
+  extended?: boolean;
+  /** Milliseconds between frames. */
+  period: number;
+  /** The bytes of frame `n`, sent at `tSeconds`. */
+  data: (tSeconds: number, n: number) => number[];
+};
+
+/** A value as two bytes, high byte first. */
+function u16(value: number): [number, number] {
+  const whole = Math.max(0, Math.min(0xffff, Math.round(value)));
+  return [whole >> 8, whole & 0xff];
+}
+
+/**
+ * The CAN bus the mock device listens to. The identifiers and byte layouts are made up to look
+ * like a small machine, and belong to no real vehicle or protocol. Lowest identifier first, which
+ * is also the order frames due at the same instant come out in.
+ */
+const CAN_BUS: CanMessage[] = [
+  {
+    // Wheel speeds, left and right. Fast, and never still.
+    id: 0x0c1,
+    period: 10,
+    data: (t) => [
+      ...u16(1200 + 400 * Math.sin((TAU * t) / 7)),
+      ...u16(1200 + 400 * Math.sin((TAU * t) / 7 + 0.4)),
+    ],
+  },
+  {
+    // Motor speed, torque, current and temperature, a status byte, and a counter in the last byte
+    // that goes up by one a frame.
+    id: 0x1a0,
+    period: 20,
+    data: (t, n) => [
+      ...u16(3000 + 1500 * Math.sin((TAU * t) / 11)),
+      ...u16(500 + 300 * Math.sin((TAU * t) / 11 + 1)),
+      Math.round(40 + 25 * Math.sin((TAU * t) / 5)),
+      Math.round(58 + 4 * Math.sin((TAU * t) / 90)),
+      0x80,
+      n & 0xff,
+    ],
+  },
+  {
+    // Battery voltage in hundredths of a volt and charge in percent, both falling over ten minutes.
+    id: 0x2f1,
+    period: 100,
+    data: (t) => [...u16(2520 - (t % 600) * 0.4), Math.round(100 - (t % 600) / 6), 0x00],
+  },
+  {
+    // Switches. Bit 0 of the first byte is a brake switch that closes for 2 seconds in every 8.
+    id: 0x3d0,
+    period: 50,
+    data: (t) => [t % 8 < 2 ? 0x01 : 0x00, 0x40],
+  },
+  {
+    // A door that reports only when it opens or closes, so its identifier is quiet in between.
+    id: 0x5b2,
+    period: 6000,
+    data: (_, n) => [n % 2],
+  },
+  {
+    // A heartbeat whose one byte never changes.
+    id: 0x701,
+    period: 1000,
+    data: () => [0x05],
+  },
+  {
+    // A charger on an extended identifier: a voltage limit that stays put and a current that drifts.
+    id: 0x18ff50e5,
+    extended: true,
+    period: 500,
+    data: (t) => [
+      ...u16(2880),
+      ...u16(100 + 20 * Math.sin((TAU * t) / 30)),
+      0x00,
+      0x00,
+      0x00,
+      0x00,
+    ],
+  },
+];
 
 export type PsuMode = "CV" | "CC" | "OFF";
 export type PsuOutput = { v: number; i: number; mode: PsuMode };
@@ -632,6 +722,24 @@ export function createMockDevice(options: MockDeviceOptions = {}): MockDevice {
         }
       }
       return out;
+    },
+    // Takes nothing from the random sequence, so asking for frames leaves every channel as it was.
+    canFrames(from, to) {
+      const frames: Required<Omit<CanFrame, "length">>[] = [];
+      for (const message of CAN_BUS) {
+        const first = Math.floor(from / message.period) + 1;
+        for (let n = first; n * message.period <= to; n += 1) {
+          const time = n * message.period;
+          frames.push({
+            id: message.id,
+            extended: message.extended ?? false,
+            remote: false,
+            data: message.data(time / 1000, n),
+            time,
+          });
+        }
+      }
+      return frames.sort((a, b) => a.time - b.time);
     },
   };
 }

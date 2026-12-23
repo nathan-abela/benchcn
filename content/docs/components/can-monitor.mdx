@@ -1,0 +1,288 @@
+---
+title: CAN monitor
+description: Live CAN bus monitor for whole frames from an slcan USB adapter or a microcontroller bridge, with a row for every identifier, the bytes that just changed marked, period and count, a trace in arrival order, pause, clear, a filter and names for known identifiers.
+---
+
+<ComponentPreview name="can-monitor" />
+
+The mock device listens to a small made-up bus of seven identifiers. Watch Switches: its first byte is marked for a second each time the brake switch closes or opens, two seconds in every eight. Door reports only when it moves, so three seconds later its row dims and counts how long ago that was. Trace lists the same frames in the order they came.
+
+## Installation
+
+<InstallTabs item="can-monitor" />
+
+## Usage
+
+The monitor reads a bus, a small store you push frames into. A frame is an identifier and up to eight bytes.
+
+```tsx
+import { useEffect, useMemo } from "react";
+
+import { CanMonitor } from "@/components/ui/can-monitor";
+import { createCanBus } from "@/lib/can";
+import { createMockDevice } from "@/lib/mock-device";
+
+export function BusMonitor() {
+  const device = useMemo(() => createMockDevice(), []);
+  const bus = useMemo(() => createCanBus(), []);
+
+  useEffect(() => {
+    let last = Date.now();
+    const timer = window.setInterval(() => {
+      const now = Date.now();
+      for (const frame of device.canFrames(last, now)) bus.push(frame);
+      last = now;
+    }, 50);
+    return () => window.clearInterval(timer);
+  }, [device, bus]);
+
+  return <CanMonitor bus={bus} names={{ 0x1a0: "Motor", 0x2f1: "Battery" }} />;
+}
+```
+
+Pushing a frame does not render anything. The monitor reads the bus ten times a second, so a bus that carries a thousand frames a second costs React the same as one that carries ten.
+
+```ts
+bus.push({ id: 0x1a0, data: [0x10, 0xa2, 0x03, 0x1f] });
+bus.push({ id: 0x18ff50e5, extended: true, data: [0x0b, 0x40] });
+```
+
+For frames from real hardware, see [Real hardware](#real-hardware).
+
+## Anatomy
+
+```tsx
+import { Can } from "@/components/ui/can-monitor";
+
+<Can.Root bus={bus} names={names}>
+  <Can.Status />
+  <Can.Filter />
+  <Can.Controls />
+  <Can.Identifiers />
+  <Can.Trace />
+</Can.Root>;
+```
+
+`CanMonitor` is `Can.Root` with the bezel, a title, and the two tables behind tabs. Use the parts to show one table only, or both side by side. Give `Can.Identifiers` and `Can.Trace` a height and they scroll inside it.
+
+## Props
+
+<PropsTable of="can-monitor" />
+
+### Frame
+
+What `bus.push` takes. A frame outside these limits is ignored.
+
+<PropsTable of="can-frame" />
+
+`createCanBus({ traceLimit })` sets how many frames the trace keeps, 500 unless you say otherwise.
+
+## How the tables are read
+
+**Identifiers** has one row for every identifier, lowest first. Three hex digits are a standard identifier of 11 bits and eight are an extended one of 29 bits. A standard and an extended frame with the same number get a row each, and so does a remote frame.
+
+- **Data** is the newest frame's bytes in hex, byte 0 on the left. A byte that differs from the frame before is marked for `changeHold` milliseconds, one second by default.
+- **Period** is the time between frames, smoothed over the last few so one late frame does not make it jump. It is timed from each frame's `time`, or from its arrival when the frame brings none.
+- **Count** is the frames seen since the last Clear.
+
+A row that has heard nothing for `quietAfter` milliseconds dims, and its period gives way to how long ago the last frame came. Raise `quietAfter` on a bus whose slowest message is slower than three seconds.
+
+In a table narrower than 448 px the eight bytes wrap to two rows of four and a name moves under its identifier. Narrower than 320 px, the Count column is left out.
+
+**Trace** lists frames oldest first with the newest at the bottom, and stays on the newest row until you scroll up. Scroll back down, or press End, and it follows again. Time is seconds since the first frame after the last Clear. It keeps the newest 500 frames, which on a busy bus is a few seconds, so pause before you scroll back. The filter picks from those 500, it does not reach further back.
+
+**Pause** holds both tables as they were at the press. The bus goes on counting behind them, so Resume shows the bus as it is now. **Clear** empties the bus, which starts every count and the trace again.
+
+## Examples
+
+Each of these is a job the monitor was built for.
+
+### See what is on a bus
+
+Connect, and read the Identifiers table: which identifiers there are, how often each one comes and how many bytes it carries. Nothing needs configuring first.
+
+```tsx
+<CanMonitor bus={bus} />
+```
+
+### Find the byte that follows a switch
+
+To learn which frame carries a brake light, a door or a button, press Clear, work the switch a few times and watch for the byte that is marked each time. Pause to read it. Identifiers whose count stayed low had nothing to do with it. A longer `changeHold` keeps the mark up while you look from the switch to the screen.
+
+```tsx
+<CanMonitor bus={bus} changeHold={3000} />
+```
+
+### Check that one node is still talking
+
+Name the identifiers you know and start with the filter on one of them. Its period shows whether it keeps to its schedule, and the row dims when it stops.
+
+```tsx
+<CanMonitor
+  bus={bus}
+  names={{ 0x1a0: "Motor", 0x2f1: "Battery" }}
+  defaultFilter="motor"
+  quietAfter={500}
+/>
+```
+
+The filter takes hex digits or part of a name, and several of either separated by spaces. `1a0 batt` shows both rows above.
+
+### Read frames in the order they came
+
+For a request and its answer, or what a node sends as it starts up, open on the trace and filter to the identifiers involved. Pause, then scroll back through them.
+
+```tsx
+<CanMonitor bus={bus} defaultView="trace" defaultFilter="1a0 3d0" />
+```
+
+## Real hardware
+
+CAN reaches a browser as whole frames, through something that sits on the bus. Both recipes below use slcan, the text line a serial CAN adapter speaks, so one parser covers them. `t1A0410A2031F` is identifier 0x1A0 with four bytes.
+
+Neither recipe has been run on hardware. The parser is tested against the examples in the Lawicel manual and in the Linux driver, and the monitor against the mock bus.
+
+### Frames as JSON over WebSocket
+
+A microcontroller with a CAN controller, such as an ESP32 with a transceiver, receives frames and prints each one as a [sample](/docs/wire-protocol) whose value is the slcan line. `t` is optional, and gives a steadier period than the arrival time does.
+
+```json
+{ "ch": "can", "v": "t1A0410A2031F", "t": 12.345 }
+```
+
+Read the samples from the transport and not from `useWebSocketSource`. The hook renders on every message, and a bus sends hundreds a second.
+
+```tsx
+import { useEffect, useMemo } from "react";
+
+import { CanMonitor } from "@/components/ui/can-monitor";
+import { createWebSocketTransport } from "@/hooks/use-websocket-source";
+import { createCanBus } from "@/lib/can";
+import { parseSlcan } from "@/lib/slcan";
+import { isSample } from "@/lib/wire";
+
+export function BusMonitor() {
+  const bus = useMemo(() => createCanBus(), []);
+
+  useEffect(() => {
+    const socket = createWebSocketTransport("ws://esp32.local/ws");
+    const unsubscribe = socket.subscribe((message) => {
+      if (!isSample(message) || message.ch !== "can" || typeof message.v !== "string") return;
+      const frame = parseSlcan(message.v);
+      if (!frame) return;
+      bus.push(message.t === undefined ? frame : { ...frame, time: message.t * 1000 });
+    });
+    const close = socket.start();
+    return () => {
+      unsubscribe();
+      close();
+    };
+  }, [bus]);
+
+  return <CanMonitor bus={bus} />;
+}
+```
+
+A bridge written in TypeScript, on a Raspberry Pi for example, writes the same line with `encodeSlcan(frame)`.
+
+### slcan from a USB adapter over Web Serial
+
+A CANable with the slcan firmware, or a Lawicel CAN232 or CANUSB, already speaks slcan, so it needs no firmware work. Web Serial is missing from Safari and iOS, and the port picker has to open from a click.
+
+`useSerialSource` does not fit here. It splits lines on a line feed and writes JSON, and an slcan adapter ends lines with a carriage return and takes plain text commands. `createSlcanReader` does the splitting instead.
+
+```tsx
+import { useMemo } from "react";
+
+import { Button } from "@/components/ui/button";
+import { CanMonitor } from "@/components/ui/can-monitor";
+import { createCanBus } from "@/lib/can";
+import { createSlcanReader } from "@/lib/slcan";
+
+type SerialPort = {
+  open(options: { baudRate: number }): Promise<void>;
+  readable: ReadableStream<Uint8Array>;
+  writable: WritableStream<Uint8Array>;
+};
+type Serial = { requestPort(): Promise<SerialPort> };
+
+export function AdapterMonitor() {
+  const bus = useMemo(() => createCanBus(), []);
+
+  async function connect() {
+    const { serial } = navigator as Navigator & { serial: Serial };
+    const port = await serial.requestPort();
+    await port.open({ baudRate: 115200 });
+
+    // Three carriage returns empty the adapter's buffer, S6 sets 500 kbit/s and O opens the bus.
+    const writer = port.writable.getWriter();
+    await writer.write(new TextEncoder().encode("\r\r\rS6\rO\r"));
+    writer.releaseLock();
+
+    const reader = createSlcanReader(bus.push);
+    await port.readable.pipeTo(new WritableStream({ write: (chunk) => reader.push(chunk) }));
+  }
+
+  return (
+    <CanMonitor bus={bus}>
+      <Button variant="outline" onClick={() => connect().catch(console.error)}>
+        Connect adapter
+      </Button>
+    </CanMonitor>
+  );
+}
+```
+
+The bit rate has to match the bus. The codes are `S0` 10k, `S1` 20k, `S2` 50k, `S3` 100k, `S4` 125k, `S5` 250k, `S6` 500k and `S8` 1M bit/s. `S7` is 800k on a Lawicel adapter and 750k in the CANable firmware. A CAN232 ships with its serial port at 57600 baud. To watch a bus without taking part in it, a Lawicel adapter opens in listen only mode with `L` in place of `O`, and the CANable firmware takes `M1` for silent mode before `O`.
+
+### The slcan lines
+
+| Line             | Frame                                                  |
+| ---------------- | ------------------------------------------------------ |
+| `t1230`          | Identifier 0x123, no data                              |
+| `t4563112233`    | Identifier 0x456, three bytes: 11 22 33                |
+| `T12ABCDEF2AA55` | Extended identifier 0x12ABCDEF, two bytes: AA 55       |
+| `r1002`          | Remote frame, identifier 0x100, asking for two bytes   |
+| `R000001002`     | Remote frame, extended identifier 0x100, two bytes     |
+| `t100211334D67`  | Identifier 0x100, two bytes, with a Lawicel time stamp |
+
+A letter for the kind of frame, three or eight hex digits of identifier, one digit of length, then two hex digits a byte. A carriage return ends the line. `parseSlcan` gives null for any other line, which is how the replies to commands are skipped. The Lawicel time stamp counts milliseconds and starts again every minute, so it is read and dropped, and the bus times the frame on arrival.
+
+The format is typed from the [Lawicel CAN232 manual](http://www.can232.com/docs/can232_v3.pdf), version 3.0B, and the comment on the encapsulation format in the [Linux slcan driver](https://github.com/torvalds/linux/blob/master/drivers/net/can/slcan/slcan-core.c). The commands a CANable takes are from the [CANable firmware README](https://github.com/normaldotcom/canable-fw/blob/master/README.md). The frame limits, 11 and 29 bit identifiers and eight bytes, are the ones in the Linux kernel's [can.h](https://github.com/torvalds/linux/blob/master/include/uapi/linux/can.h).
+
+## Limits
+
+- Classic CAN only. A CAN FD frame, with more than eight bytes, is ignored.
+- It listens. There is no way to send a frame from the monitor.
+- Bytes are shown as bytes. It does not decode signals from a DBC file, and knows nothing of CANopen, J1939 or OBD.
+- The [logic analyzer](/docs/components/logic-analyzer) does not decode CAN from sampled lines.
+
+## Theming
+
+Everything is drawn on shadcn tokens. A changed byte sits on a tint of `--foreground`, so the mark follows any theme. Identifiers and bytes use `font-mono`.
+
+## Accessibility
+
+Both views are tables with a caption, column headers, and the identifier as the header of its row, so a screen reader can walk them cell by cell. An extended identifier is read with the word "extended". A marked byte is also named in text after the bytes, as in "changed: byte 0, 7", counted from 0.
+
+The frames are never announced. A bus does not stop, and a live region on it would talk without end. Pause first, then read the table at your own pace. What a control did is announced once, politely: "Paused at 7 identifiers, 1840 frames", "Resumed", "Cleared", and how many identifiers the filter left.
+
+| Key                     | Result                                                     |
+| ----------------------- | ---------------------------------------------------------- |
+| Tab                     | Moves through the tabs, the filter, the buttons, the table |
+| Left or Right on a tab  | Moves to the other tab. Enter or Space shows its table     |
+| Escape in the filter    | Empties it                                                 |
+| Arrow keys on the table | Scroll it                                                  |
+| End on the trace        | Jumps to the newest frame and follows it again             |
+
+The tables change ten times a second, and four times a second under `prefers-reduced-motion`. Nothing is animated.
+
+## Ask your agent
+
+<AgentPrompt item="can-monitor">
+  Create one bus with createCanBus from @/lib/can, keep it in useMemo, and push every received frame
+  into it as id and data bytes. Do not put frames in React state. For an slcan adapter or slcan text
+  from a bridge, parse lines with parseSlcan or createSlcanReader from @/lib/slcan. Pass names for
+  the identifiers the user knows. The monitor only listens and shows raw bytes, so do not promise
+  sending or signal decoding.
+</AgentPrompt>

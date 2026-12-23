@@ -37,6 +37,7 @@
     "spectrum-analyzer",
     "strip-chart",
     "---Comms---",
+    "can-monitor",
     "serial-console",
     "---Boards and docs---",
     "bitfield-diagram",

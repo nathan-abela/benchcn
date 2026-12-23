@@ -87,7 +87,7 @@
       "name": "mock-device",
       "type": "registry:lib",
       "title": "Mock device",
-      "description": "Deterministic simulated bench device: slow sensors, roll and pitch from an inertial sensor, waveform channels, a thermal array, I2C traffic, a relay with acknowledgement latency and occasional faults. Powers every demo.",
+      "description": "Deterministic simulated bench device: slow sensors, roll and pitch from an inertial sensor, waveform channels, a thermal array, a small CAN bus, I2C traffic, a relay with acknowledgement latency and occasional faults. Powers every demo.",
       "files": [
         {
           "path": "registry/benchcn/lib/mock-device.ts",
@@ -95,7 +95,8 @@
         }
       ],
       "registryDependencies": [
-        "@benchcn/wire"
+        "@benchcn/wire",
+        "@benchcn/can"
       ],
       "categories": [
         "data"
@@ -179,6 +180,27 @@
         "data"
       ],
       "docs": "https://nathan-abela.github.io/benchcn/docs/components/spectrogram"
+    },
+    {
+      "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+      "name": "can",
+      "type": "registry:lib",
+      "title": "CAN frames",
+      "description": "Classic CAN frames as a browser receives them: a frame type, a bus that counts every identifier, times its period and remembers which bytes changed, a filter by identifier or name, and an slcan (Lawicel ASCII) line parser, encoder and stream reader for serial CAN adapters such as the CANable.",
+      "files": [
+        {
+          "path": "registry/benchcn/lib/can.ts",
+          "type": "registry:lib"
+        },
+        {
+          "path": "registry/benchcn/lib/slcan.ts",
+          "type": "registry:lib"
+        }
+      ],
+      "categories": [
+        "data"
+      ],
+      "docs": "https://nathan-abela.github.io/benchcn/docs/components/can-monitor"
     },
     {
       "$schema": "https://ui.shadcn.com/schema/registry-item.json",
@@ -1186,6 +1208,32 @@
         "comms"
       ],
       "docs": "https://nathan-abela.github.io/benchcn/docs/components/serial-console"
+    },
+    {
+      "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+      "name": "can-monitor",
+      "type": "registry:ui",
+      "title": "CAN monitor",
+      "description": "Live CAN bus monitor for whole frames from an slcan USB adapter or a microcontroller bridge: one row for every identifier with its newest bytes, the bytes that just changed marked, its period and count, a trace of frames in arrival order, pause, clear, a filter by identifier or name, and names for known identifiers.",
+      "files": [
+        {
+          "path": "registry/benchcn/ui/can-monitor/can-monitor.tsx",
+          "type": "registry:ui",
+          "target": "components/ui/can-monitor.tsx"
+        }
+      ],
+      "registryDependencies": [
+        "button",
+        "input",
+        "tabs",
+        "@benchcn/tokens",
+        "@benchcn/instrument",
+        "@benchcn/can"
+      ],
+      "categories": [
+        "comms"
+      ],
+      "docs": "https://nathan-abela.github.io/benchcn/docs/components/can-monitor"
     },
     {
       "$schema": "https://ui.shadcn.com/schema/registry-item.json",

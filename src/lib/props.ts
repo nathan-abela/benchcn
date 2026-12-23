@@ -262,6 +262,79 @@ export const props: Record<string, PropsDoc> = {
     height: { type: "number | string", description: "Height of the log area.", default: "240" },
     disabled: { type: "boolean", description: "Disables the input.", default: "false" },
   },
+  "can-monitor": {
+    bus: {
+      type: "CanBus",
+      description:
+        "Where the frames are, from `createCanBus()` in `@/lib/can`. Push every frame you receive into it.",
+      required: true,
+    },
+    names: {
+      type: "Record<number, string>",
+      description: 'Words for identifiers, keyed by identifier: `{ 0x1a0: "Motor" }`.',
+    },
+    defaultFilter: {
+      type: "string",
+      description:
+        "What the filter holds to begin with. Hex digits or part of a name, several separated by spaces.",
+      default: '""',
+    },
+    changeHold: {
+      type: "number",
+      description: "Milliseconds a changed byte stays marked.",
+      default: "1000",
+    },
+    quietAfter: {
+      type: "number",
+      description:
+        "Milliseconds without a frame before a row dims and reads how long ago it was last heard.",
+      default: "3000",
+    },
+    defaultView: {
+      type: '"identifiers" | "trace"',
+      description: "The table shown first.",
+      default: '"identifiers"',
+    },
+    height: {
+      type: "number | string",
+      description: "Height of the tables. They scroll inside it.",
+      default: "288",
+    },
+    title: { type: "ReactNode", description: "Header label.", default: '"CAN bus"' },
+  },
+  "can-frame": {
+    id: {
+      type: "number",
+      description: "The identifier, up to 0x7FF, or up to 0x1FFFFFFF on an extended frame.",
+      required: true,
+    },
+    data: {
+      type: "number[]",
+      description: "Up to eight bytes. Empty on a remote frame.",
+      required: true,
+    },
+    extended: {
+      type: "boolean",
+      description: "True for a 29 bit identifier.",
+      default: "false",
+    },
+    remote: {
+      type: "boolean",
+      description: "True for a remote frame, which asks for data and carries none.",
+      default: "false",
+    },
+    length: {
+      type: "number",
+      description: "Bytes a remote frame asks for.",
+      default: "data.length",
+    },
+    time: {
+      type: "number",
+      description:
+        "Milliseconds on any clock that runs forward. The period and the trace are timed from it.",
+      default: "the time of arrival",
+    },
+  },
   "status-led": {
     label: {
       type: "ReactNode",
