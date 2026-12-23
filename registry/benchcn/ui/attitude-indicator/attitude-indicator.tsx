@@ -344,7 +344,7 @@ function Readout({ className, ...props }: AttitudeReadoutProps): ReactElement {
 
 export const Attitude = { Root, Horizon, Readout };
 
-export type AttitudeIndicatorProps = AttitudeRootProps & {
+export type AttitudeIndicatorProps = Omit<AttitudeRootProps, "title"> & {
   title?: ReactNode;
 };
 
