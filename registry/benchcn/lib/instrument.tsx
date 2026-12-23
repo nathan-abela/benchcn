@@ -111,7 +111,8 @@ export function InstrumentStatus({
 
 /**
  * The readbacks under a control: three across, or label and value rows where the card is too
- * narrow for columns, so the last one never sits alone under the other two.
+ * narrow for columns, so the last one never sits alone under the other two. A value too long to
+ * share its row moves under the label whole, so a reading never splits from its unit.
  */
 export function InstrumentReadbacks({ className, ...props }: ComponentProps<"dl">): ReactElement {
   return (
@@ -131,8 +132,8 @@ export type InstrumentReadbackProps = ComponentProps<"dd"> & { label: ReactNode 
 
 export function InstrumentReadback({ label, ...props }: InstrumentReadbackProps): ReactElement {
   return (
-    <div className="flex flex-col gap-1 @max-[240px]:flex-row @max-[240px]:items-baseline @max-[240px]:justify-between @max-[240px]:gap-3">
-      <dt>
+    <div className="flex flex-col gap-1 @max-[240px]:flex-row @max-[240px]:flex-wrap @max-[240px]:items-baseline @max-[240px]:justify-end @max-[240px]:gap-x-3">
+      <dt className="@max-[240px]:mr-auto">
         <InstrumentLabel>{label}</InstrumentLabel>
       </dt>
       <dd {...props} />
