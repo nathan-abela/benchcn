@@ -65,31 +65,26 @@ function seededRandom(seed: number): () => number {
 
 describe("encodeI2c", () => {
   it("should produce 10 samples per bit at 1 MHz with a 100 kHz clock", () => {
-    // #given
     const trace = encodeI2c([{ address: 0x50, read: false, data: [0xa5] }], {
       sampleRate: SAMPLE_RATE,
     });
 
-    // #when
     const edges = risingEdges(trace.scl);
     const periods = edges.slice(1).map((edge, i) => edge - edges[i]);
 
-    // #then 18 clocks (two bytes with ACK) plus the STOP's SCL rise, spaced 10 samples apart
+    // 18 clocks (two bytes with ACK) plus the STOP's SCL rise, spaced 10 samples apart
     expect(periods).toEqual(Array<number>(18).fill(10));
   });
 });
 
 describe("decodeI2c", () => {
   it("should decode a single write as start, address, data, stop", () => {
-    // #given
     const trace = encodeI2c([{ address: 0x76, read: false, data: [0xf7] }], {
       sampleRate: SAMPLE_RATE,
     });
 
-    // #when
     const frames = decodeI2c(trace);
 
-    // #then
     expect(withoutPositions(frames)).toEqual([
       { kind: "start" },
       { kind: "address", value: 0x76, read: false, ack: true },
@@ -99,13 +94,10 @@ describe("decodeI2c", () => {
   });
 
   it("should decode a write followed by a repeated-start read with the last byte NACKed", () => {
-    // #given
     const trace = encodeI2c(BME280_READ, { sampleRate: SAMPLE_RATE });
 
-    // #when
     const frames = decodeI2c(trace);
 
-    // #then
     expect(withoutPositions(frames)).toEqual([
       { kind: "start" },
       { kind: "address", value: 0x76, read: false, ack: true },
@@ -125,7 +117,6 @@ describe("decodeI2c", () => {
   });
 
   it("should round-trip seeded random transactions exactly", () => {
-    // #given
     const random = seededRandom(0xbeef);
     const randomInt = (max: number): number => Math.floor(random() * max);
     const runs: I2cTransaction[][] = [];
@@ -145,44 +136,36 @@ describe("decodeI2c", () => {
       runs.push(transactions);
     }
 
-    // #when
     const decoded = runs.map((transactions) =>
       toTransactions(decodeI2c(encodeI2c(transactions, { sampleRate: SAMPLE_RATE }))),
     );
 
-    // #then
     expect(decoded).toEqual(runs);
   });
 
   it("should return no frames for empty input", () => {
-    // #when / #then
     expect(decodeI2c({ sda: [], scl: [], sampleRate: SAMPLE_RATE })).toEqual([]);
   });
 
   it("should return no frames for an idle bus", () => {
-    // #given
     const idle = new Uint8Array(200).fill(1);
 
-    // #when / #then
     expect(decodeI2c({ sda: idle, scl: idle, sampleRate: SAMPLE_RATE })).toEqual([]);
   });
 
   it("should return only the start frame when the byte is incomplete", () => {
-    // #given a START followed by two clocks, then the capture ends
+    // A START followed by two clocks, then the capture ends
     const sda = [1, 1, 0, 0, 0, 1, 1, 1];
     const scl = [1, 1, 1, 0, 1, 0, 1, 0];
 
-    // #when
     const frames = decodeI2c({ sda, scl, sampleRate: SAMPLE_RATE });
 
-    // #then
     expect(frames).toEqual([{ kind: "start", start: 2, end: 3 }]);
   });
 });
 
 describe("formatI2cFrame", () => {
   it("should label bus conditions and bytes for the overlay", () => {
-    // #given
     const frames: I2cFrame[] = [
       { kind: "start", start: 0, end: 1 },
       { kind: "repeated-start", start: 0, end: 1 },
@@ -192,28 +175,22 @@ describe("formatI2cFrame", () => {
       { kind: "data", start: 0, end: 1, value: 0xf7, ack: false },
     ];
 
-    // #when
     const labels = frames.map(formatI2cFrame);
 
-    // #then
     expect(labels).toEqual(["S", "Sr", "P", "0x76 W", "0x0A R", "0xF7"]);
   });
 });
 
 describe("summarizeI2c", () => {
   it("should print one line per transaction for a BME280 burst read", () => {
-    // #given
     const frames = decodeI2c(encodeI2c(BME280_READ, { sampleRate: SAMPLE_RATE }));
 
-    // #when
     const summary = summarizeI2c(frames);
 
-    // #then
     expect(summary).toBe("W 0x76: F7\nR 0x76: 80 00 00 7F 9E 00 6B 2E");
   });
 
   it("should flag unexpected NACKs on addresses and written bytes", () => {
-    // #given
     const frames: I2cFrame[] = [
       { kind: "start", start: 0, end: 1 },
       { kind: "address", start: 0, end: 1, value: 0x3c, read: false, ack: false },
@@ -225,10 +202,8 @@ describe("summarizeI2c", () => {
       { kind: "stop", start: 0, end: 1 },
     ];
 
-    // #when
     const summary = summarizeI2c(frames);
 
-    // #then
     expect(summary).toBe("W 0x3C NAK\nW 0x68: 6B 00 NAK");
   });
 });

@@ -2,11 +2,8 @@ import { expect, test } from "@playwright/test";
 
 test.describe("static site", () => {
   test("serves the landing page", async ({ page }) => {
-    // #given the prerendered site is served at the basepath
-    // #when the root loads
     const response = await page.goto("./");
 
-    // #then the page is found and shows the tagline
     expect(response?.status()).toBe(200);
     await expect(page.getByRole("heading", { level: 1 })).toContainText("Hardware UI");
   });
@@ -18,30 +15,24 @@ test.describe("static site", () => {
   });
 
   test("navigates from the landing page to docs without a server", async ({ page }) => {
-    // #given the landing page has hydrated
+    // Hydrated first, so the links below navigate client-side
     await page.goto("./");
     await page.waitForLoadState("networkidle");
 
-    // #when following nav links client-side
     await page.getByRole("link", { name: "Docs", exact: true }).first().click();
 
-    // #then the docs page renders from prerendered data
     await expect(page.getByRole("heading", { name: "Introduction" })).toBeVisible();
 
-    // #when moving on to a nested page
     await page.getByRole("link", { name: "Components", exact: true }).first().click();
 
-    // #then it renders too
     await expect(page).toHaveURL(/\/docs\/components\/?$/);
     await expect(page.getByText("Something went wrong")).toHaveCount(0);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   });
 
   test("ships the registry index and an item", async ({ request }) => {
-    // #when fetching the registry index
     const index = await request.get("./r/registry.json");
 
-    // #then it lists the tokens item
     expect(index.ok()).toBe(true);
     const json = (await index.json()) as { items: { name: string }[] };
     expect(json.items.map((i) => i.name)).toContain("tokens");

@@ -18,7 +18,6 @@ function text(bytes: string): number[] {
 
 describe("decodeLanes", () => {
   it("should list one I2C transaction per start with marks over SDA", () => {
-    // #given
     const trace = encodeI2c(
       [
         { address: 0x76, read: false, data: [0xd0] },
@@ -27,14 +26,12 @@ describe("decodeLanes", () => {
       { sampleRate: SAMPLE_RATE },
     );
 
-    // #when
     const decoded = decodeLanes([lane("scl", trace.scl), lane("sda", trace.sda)], {
       protocol: "i2c",
       sda: "sda",
       scl: "scl",
     });
 
-    // #then
     expect({
       lane: decoded?.lane,
       labels: decoded?.marks.map((mark) => mark.label),
@@ -47,13 +44,11 @@ describe("decodeLanes", () => {
   });
 
   it("should list one SPI transaction per chip select with marks over MOSI", () => {
-    // #given
     const trace = encodeSpi([{ mosi: [0x9f, 0x00], miso: [0x00, 0xef] }, { mosi: [0x06] }], {
       sampleRate: SAMPLE_RATE,
       clockHz: 100_000,
     });
 
-    // #when
     const decoded = decodeLanes(
       [
         lane("cs", trace.cs),
@@ -64,7 +59,6 @@ describe("decodeLanes", () => {
       { protocol: "spi", sclk: "sclk", mosi: "mosi", miso: "miso", cs: "cs" },
     );
 
-    // #then
     expect({
       lane: decoded?.lane,
       labels: decoded?.marks.map((mark) => mark.label),
@@ -77,38 +71,31 @@ describe("decodeLanes", () => {
   });
 
   it("should fall back to the MOSI byte when both SPI bytes do not fit", () => {
-    // #given
     const trace = encodeSpi([{ mosi: [0x00], miso: [0xef] }], { sampleRate: SAMPLE_RATE });
 
-    // #when
     const decoded = decodeLanes(
       [lane("sclk", trace.sclk), lane("mosi", trace.mosi), lane("miso", trace.miso)],
       { protocol: "spi", sclk: "sclk", mosi: "mosi", miso: "miso" },
     );
 
-    // #then
     expect(decoded?.marks.map((mark) => [mark.label, mark.short])).toEqual([
       ["0x00 / 0xEF", "0x00"],
     ]);
   });
 
   it("should split UART bytes into lines at each line feed", () => {
-    // #given
     const trace = encodeUart(text("ok\r\nhi"), { sampleRate: SAMPLE_RATE, baudRate: 115_200 });
 
-    // #when
     const decoded = decodeLanes([lane("rx", trace.data)], {
       protocol: "uart",
       rx: "rx",
       baudRate: 115_200,
     });
 
-    // #then
     expect(decoded?.transactions.map((transaction) => transaction.text)).toEqual(["ok", "hi"]);
   });
 
   it("should split UART bytes into lines when the line sits idle", () => {
-    // #given
     const first = encodeUart(text("ab"), { sampleRate: SAMPLE_RATE, baudRate: 115_200 });
     const second = encodeUart(text("cd"), {
       sampleRate: SAMPLE_RATE,
@@ -117,22 +104,18 @@ describe("decodeLanes", () => {
     });
     const data = Uint8Array.from([...first.data, ...second.data]);
 
-    // #when
     const decoded = decodeLanes([lane("rx", data)], {
       protocol: "uart",
       rx: "rx",
       baudRate: 115_200,
     });
 
-    // #then
     expect(decoded?.transactions.map((transaction) => transaction.text)).toEqual(["ab", "cd"]);
   });
 
   it("should mark a UART framing error in the error tone", () => {
-    // #given
     const trace = encodeUart([0x41], { sampleRate: SAMPLE_RATE, baudRate: 9600 });
 
-    // #when
     const decoded = decodeLanes([lane("rx", trace.data)], {
       protocol: "uart",
       rx: "rx",
@@ -141,12 +124,10 @@ describe("decodeLanes", () => {
       parity: "even",
     });
 
-    // #then
     expect(decoded?.marks.map((mark) => mark.tone)).toEqual(["error"]);
   });
 
   it("should list one Modbus frame per row with address, function, values and CRC", () => {
-    // #given
     const trace = encodeModbus(
       [
         { address: 1, pdu: [0x03, 0x00, 0x6b, 0x00, 0x03] },
@@ -155,14 +136,12 @@ describe("decodeLanes", () => {
       { sampleRate: SAMPLE_RATE, baudRate: 19_200 },
     );
 
-    // #when
     const decoded = decodeLanes([lane("rx", trace.data)], {
       protocol: "modbus",
       rx: "rx",
       baudRate: 19_200,
     });
 
-    // #then
     expect(decoded?.transactions.map(({ columns, error }) => ({ columns, error }))).toEqual([
       {
         columns: ["addr 1", "request", "Read holding registers", "start 107, count 3", "CRC ok"],
@@ -176,20 +155,17 @@ describe("decodeLanes", () => {
   });
 
   it("should mark the Modbus address, function, data and CRC over the serial line", () => {
-    // #given
     const trace = encodeModbus([{ address: 1, pdu: [0x83, 0x02] }], {
       sampleRate: SAMPLE_RATE,
       baudRate: 19_200,
     });
 
-    // #when
     const decoded = decodeLanes([lane("rx", trace.data)], {
       protocol: "modbus",
       rx: "rx",
       baudRate: 19_200,
     });
 
-    // #then
     expect(decoded?.marks.map((mark) => [mark.tone, mark.label])).toEqual([
       ["address", "0x01"],
       ["error", "Exception Read holding registers"],
@@ -199,13 +175,10 @@ describe("decodeLanes", () => {
   });
 
   it("should return null when a named lane is missing", () => {
-    // #given
     const lanes = [lane("scl", new Uint8Array(16))];
 
-    // #when
     const decoded = decodeLanes(lanes, { protocol: "i2c", sda: "sda", scl: "scl" });
 
-    // #then
     expect(decoded).toBeNull();
   });
 });

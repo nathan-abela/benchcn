@@ -15,10 +15,9 @@ function htmlFiles(dir: string): string[] {
 
 test.describe("static output", () => {
   test("ends every prerendered page with a single closing html tag", () => {
-    // #given every HTML file the prerender wrote
     const files = htmlFiles(OUTPUT);
 
-    // #when looking for streamed chunks that landed after </html>
+    // Streamed chunks that landed after </html>
     const broken = files
       .filter((file) => {
         const html = readFileSync(file, "utf8");
@@ -26,7 +25,7 @@ test.describe("static output", () => {
       })
       .map((file) => relative(OUTPUT, file));
 
-    // #then none did; a lazy component suspending in the first render is the usual cause
+    // A lazy component suspending in the first render is the usual cause
     expect({ checked: files.length > 0, broken }).toEqual({ checked: true, broken: [] });
   });
 });

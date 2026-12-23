@@ -40,7 +40,7 @@ Add to `registry/registry.ts`:
 
 ## 3. Tests
 
-Pure logic (measurements, decoding, formatting, geometry) lives in a sibling module and gets `<module>.test.ts` with `// #given`, `// #when`, `// #then` comments and one logical assertion per test.
+Pure logic (measurements, decoding, formatting, geometry) lives in a sibling module and gets `<module>.test.ts` with one logical assertion per test. Separate setup, action and assertion with blank lines, and comment only the why.
 
 ## 4. Demo
 
