@@ -93,7 +93,7 @@ describe("parseSlcan", () => {
       ["a version reply", "V1013"],
       ["a frame cut short", "t1232AA"],
       ["a frame with a byte too many", "t1231AABB"],
-      ["a length above eight", "t1239"],
+      ["a length above eight", "t1239112233445566778899"],
       ["a standard identifier above 0x7FF", "t8000"],
       ["an extended identifier above 0x1FFFFFFF", "T200000000"],
       ["an identifier that is not hex", "t1G30"],
