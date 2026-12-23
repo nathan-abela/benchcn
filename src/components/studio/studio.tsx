@@ -161,16 +161,23 @@ export function Studio(): ReactElement {
               <h2 className="font-medium">Studio is a desktop editor</h2>
               <p className="text-muted-foreground text-pretty">
                 Arrange components on a grid, bind each one to a channel and export the dashboard as
-                one file. On a phone you can watch a layout run, read its code and share it. To
-                build your own, open this page on a wider screen.
+                one file. On a phone you can try a layout, read its code and share it. To build your
+                own, open this page on a wider screen.
               </p>
-              <Link
-                to="/docs/$"
-                params={{ _splat: "studio" }}
-                className="w-fit underline underline-offset-4"
-              >
-                How Studio works
-              </Link>
+              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+                <Link
+                  to="/docs/$"
+                  params={{ _splat: "studio" }}
+                  className="underline underline-offset-4"
+                >
+                  How Studio works
+                </Link>
+                {state.source.kind === "websocket" && connected === null ? (
+                  <span className="text-muted-foreground">Connect from a wider screen</span>
+                ) : (
+                  <ConnectionStatus source={source} />
+                )}
+              </div>
             </section>
             <div
               ref={canvas}
@@ -216,7 +223,7 @@ export function Studio(): ReactElement {
               >
                 Components
               </Button>
-              <ConnectionStatus source={source} className="px-2 text-sm xl:hidden" />
+              <ConnectionStatus source={source} className="px-2 text-sm max-md:hidden xl:hidden" />
               <Segmented
                 label="View"
                 className="md:hidden"
