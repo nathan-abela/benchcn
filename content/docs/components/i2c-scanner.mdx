@@ -5,7 +5,7 @@ description: I2C address scan checked against the parts you wired, with a map of
 
 <ComponentPreview name="i2c-scanner" />
 
-The mock bus has three typical faults. The BME280 is strapped to 0x77 while the code expects 0x76, something nobody listed answers at 0x57, and the INA219 has a loose wire, so it comes and goes. Press Scan a few times to catch it.
+Pick a fault above the scanner. With the loose wire, the INA219 comes and goes, so press Scan a few times to catch it. The BME280 is also strapped to 0x77 while the code expects 0x76, and something nobody listed answers at 0x57.
 
 ## Installation
 

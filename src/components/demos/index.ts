@@ -325,7 +325,7 @@ export const demos: Record<string, Demo> = {
       import("./i2c-scanner-demo").then((m) => ({ default: m.I2cScannerDemo })),
     ),
     source: i2cScannerSource,
-    placeholder: { base: 388, sm: 458, md: 441, lg: 220, xl: 213 },
+    placeholder: { base: 412, sm: 502, md: 485, lg: 264, xl: 257 },
   },
   "serial-console": {
     component: lazy(() =>
