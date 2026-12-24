@@ -10,6 +10,8 @@ import {
   type SpectrumChannel,
 } from "@/registry/benchcn/ui/spectrum-analyzer/spectrum-analyzer";
 
+import { CycleLabel } from "./cycle-label";
+
 const FFT_SIZE = 4096;
 const SAMPLE_RATE = 50_000;
 const MAX_AVERAGES = 64;
@@ -33,6 +35,9 @@ const WINDOW_LABELS: Partial<Record<WindowFunction, string>> = {
   "blackman-harris": "Blackman-Harris window",
   "flat-top": "Flat top window",
 };
+
+const AXIS_LABELS = ["Linear axis", "Log axis"];
+const RUN_LABELS = ["Stop", "Run"];
 
 type Marker = NonNullable<SpectrumAnalyzerProps["marker"]>;
 
@@ -136,21 +141,27 @@ export function SpectrumAnalyzerDemo(): ReactElement {
           size="sm"
           onClick={() => setWindowFunction((current) => NEXT_WINDOW[current] ?? "hann")}
         >
-          {WINDOW_LABELS[windowFunction]}
+          <CycleLabel
+            options={Object.values(WINDOW_LABELS)}
+            value={WINDOW_LABELS[windowFunction] ?? ""}
+          />
         </Button>
         <Button
           variant="outline"
           size="sm"
           onClick={() => setFrequencyScale((scale) => (scale === "linear" ? "log" : "linear"))}
         >
-          {frequencyScale === "linear" ? "Linear axis" : "Log axis"}
+          <CycleLabel
+            options={AXIS_LABELS}
+            value={frequencyScale === "linear" ? "Linear axis" : "Log axis"}
+          />
         </Button>
         <Button
           variant="outline"
           size="sm"
           onClick={() => setMarker((current) => NEXT_MARKER[current])}
         >
-          {MARKER_LABELS[marker]}
+          <CycleLabel options={Object.values(MARKER_LABELS)} value={MARKER_LABELS[marker]} />
         </Button>
         <Button
           variant={maxHold ? "secondary" : "outline"}
@@ -166,7 +177,7 @@ export function SpectrumAnalyzerDemo(): ReactElement {
           className="ml-auto"
           onClick={() => setRunning((r) => !r)}
         >
-          {running ? "Stop" : "Run"}
+          <CycleLabel options={RUN_LABELS} value={running ? "Stop" : "Run"} />
         </Button>
       </div>
     </SpectrumAnalyzer>

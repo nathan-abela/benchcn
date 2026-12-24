@@ -64,7 +64,7 @@ export const demos: Record<string, Demo> = {
       import("./spectrum-analyzer-demo").then((m) => ({ default: m.SpectrumAnalyzerDemo })),
     ),
     source: spectrumAnalyzerSource,
-    placeholder: { base: 848, sm: 904, md: 833, lg: 962, xl: 939 },
+    placeholder: { base: 888, sm: 944, md: 833, lg: 962, xl: 939 },
   },
   spectrogram: {
     component: lazy(() =>
@@ -173,7 +173,7 @@ export const demos: Record<string, Demo> = {
   compass: {
     component: lazy(() => import("./compass-demo").then((m) => ({ default: m.CompassDemo }))),
     source: compassSource,
-    placeholder: { base: 677, sm: 535, md: 451, lg: 557 },
+    placeholder: { base: 677, sm: 535, md: 455, lg: 557 },
   },
   robot: {
     component: lazy(() => import("./robot-demo").then((m) => ({ default: m.RobotDemo }))),

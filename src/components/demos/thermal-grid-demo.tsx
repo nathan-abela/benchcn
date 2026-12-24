@@ -6,6 +6,8 @@ import { INSTRUMENT_FRAME, InstrumentLabel } from "@/registry/benchcn/lib/instru
 import { createMockDevice } from "@/registry/benchcn/lib/mock-device";
 import { Thermal } from "@/registry/benchcn/ui/thermal-grid/thermal-grid";
 
+import { CycleLabel } from "./cycle-label";
+
 // Three quarters of the width makes the square screen as tall as the 4:3 one, so nothing under
 // the screen moves when the sensor changes.
 const SENSORS = [
@@ -17,6 +19,7 @@ const COLOR_MAP_LABELS: Record<ColorMapName, string> = {
   inferno: "Inferno",
   viridis: "Viridis",
 };
+const RUN_LABELS = ["Stop", "Run"];
 
 export function ThermalGridDemo(): ReactElement {
   const device = useMemo(() => createMockDevice({ seed: 7 }), []);
@@ -77,7 +80,10 @@ export function ThermalGridDemo(): ReactElement {
           size="sm"
           onClick={() => setColorMap((map) => (map === "inferno" ? "viridis" : "inferno"))}
         >
-          {COLOR_MAP_LABELS[colorMap]}
+          <CycleLabel
+            options={Object.values(COLOR_MAP_LABELS)}
+            value={COLOR_MAP_LABELS[colorMap]}
+          />
         </Button>
         <Button
           variant={running ? "outline" : "default"}
@@ -85,7 +91,7 @@ export function ThermalGridDemo(): ReactElement {
           className="ml-auto"
           onClick={() => setRunning((r) => !r)}
         >
-          {running ? "Stop" : "Run"}
+          <CycleLabel options={RUN_LABELS} value={running ? "Stop" : "Run"} />
         </Button>
       </div>
     </Thermal.Root>

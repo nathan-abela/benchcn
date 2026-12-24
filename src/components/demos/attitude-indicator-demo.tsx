@@ -8,6 +8,8 @@ import type { AttitudeAngles } from "@/registry/benchcn/lib/attitude";
 import type { WireSample } from "@/registry/benchcn/lib/wire";
 import { AttitudeIndicator } from "@/registry/benchcn/ui/attitude-indicator/attitude-indicator";
 
+import { useDragGlide } from "./use-drag-glide";
+
 const ROLL_PER_PIXEL = 0.5;
 const PITCH_PER_PIXEL = 0.25;
 const NO_READING: AttitudeAngles = { roll: null, pitch: null };
@@ -30,6 +32,7 @@ export function AttitudeIndicatorDemo(): ReactElement {
   const grip = useRef<Grip | null>(null);
 
   const live = phone.status === "live";
+  const glide = useDragGlide(live);
   const problem = PROBLEMS[phone.status];
   const fed = live
     ? phone.attitude
@@ -46,6 +49,7 @@ export function AttitudeIndicatorDemo(): ReactElement {
       pitch: shown.pitch ?? 0,
     };
     setHeld({ roll: grip.current.roll, pitch: grip.current.pitch });
+    glide.hold();
   }
 
   function drag(event: PointerEvent<HTMLDivElement>): void {
@@ -58,15 +62,20 @@ export function AttitudeIndicatorDemo(): ReactElement {
   }
 
   function release(): void {
+    if (!grip.current) return;
     grip.current = null;
     setHeld(null);
+    glide.release();
   }
 
   return (
     <div className="mx-auto grid w-full max-w-xl grid-cols-2 items-start gap-4 sm:grid-cols-[2fr_1fr]">
       <div className="relative col-span-2 sm:col-span-1 sm:row-span-2">
         <AttitudeIndicator
-          className="select-none pointer-fine:cursor-grab pointer-fine:active:cursor-grabbing"
+          className={cn(
+            "select-none pointer-fine:cursor-grab pointer-fine:active:cursor-grabbing",
+            glide.className,
+          )}
           title={
             <output className={cn(problem && "text-warning")}>
               {problem ?? (live ? "This phone" : "Attitude")}

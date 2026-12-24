@@ -10,6 +10,8 @@ import {
   type SpectrogramOrientation,
 } from "@/registry/benchcn/ui/spectrogram/spectrogram";
 
+import { CycleLabel } from "./cycle-label";
+
 const SAMPLE_RATE = 50_000;
 const MIN_FFT_SIZE = 256;
 const MAX_FFT_SIZE = 8192;
@@ -24,6 +26,9 @@ const COLOR_MAP_LABELS: Record<ColorMapName, string> = {
   inferno: "Inferno",
   viridis: "Viridis",
 };
+const AXIS_LABELS = ["Linear axis", "Log axis"];
+const ORIENTATION_LABELS = ["Time down", "Time across"];
+const RUN_LABELS = ["Stop", "Run"];
 
 export function SpectrogramDemo(): ReactElement {
   const device = useMemo(() => createMockDevice({ seed: 7 }), []);
@@ -107,21 +112,30 @@ export function SpectrogramDemo(): ReactElement {
           size="sm"
           onClick={() => setFrequencyScale((scale) => (scale === "linear" ? "log" : "linear"))}
         >
-          {frequencyScale === "linear" ? "Linear axis" : "Log axis"}
+          <CycleLabel
+            options={AXIS_LABELS}
+            value={frequencyScale === "linear" ? "Linear axis" : "Log axis"}
+          />
         </Button>
         <Button
           variant="outline"
           size="sm"
           onClick={() => setColorMap((map) => (map === "inferno" ? "viridis" : "inferno"))}
         >
-          {COLOR_MAP_LABELS[colorMap]}
+          <CycleLabel
+            options={Object.values(COLOR_MAP_LABELS)}
+            value={COLOR_MAP_LABELS[colorMap]}
+          />
         </Button>
         <Button
           variant="outline"
           size="sm"
           onClick={() => setOrientation((way) => (way === "vertical" ? "horizontal" : "vertical"))}
         >
-          {orientation === "vertical" ? "Time down" : "Time across"}
+          <CycleLabel
+            options={ORIENTATION_LABELS}
+            value={orientation === "vertical" ? "Time down" : "Time across"}
+          />
         </Button>
         <Button
           variant={running ? "outline" : "default"}
@@ -129,7 +143,7 @@ export function SpectrogramDemo(): ReactElement {
           className="ml-auto"
           onClick={() => setRunning((r) => !r)}
         >
-          {running ? "Stop" : "Run"}
+          <CycleLabel options={RUN_LABELS} value={running ? "Stop" : "Run"} />
         </Button>
       </div>
     </Spectrogram>

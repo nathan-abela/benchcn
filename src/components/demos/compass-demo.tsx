@@ -8,6 +8,8 @@ import { INSTRUMENT_FRAME, InstrumentLabel } from "@/registry/benchcn/lib/instru
 import { setCommand, type WireSample } from "@/registry/benchcn/lib/wire";
 import { Compass, Heading } from "@/registry/benchcn/ui/compass/compass";
 
+import { useDragGlide } from "./use-drag-glide";
+
 /** Radians a second the mock robot turns for each degree it is off target. */
 const TURN_GAIN = 0.03;
 const TURN_LIMIT = 1.2;
@@ -23,6 +25,7 @@ export function CompassDemo(): ReactElement {
   const [target, setTarget] = useState(45);
   const [held, setHeld] = useState<number | null>(null);
   const grip = useRef<Grip | null>(null);
+  const glide = useDragGlide();
   const sliderLabel = useId();
   const shown = held ?? compassHeading(readings.heading);
 
@@ -45,6 +48,7 @@ export function CompassDemo(): ReactElement {
     event.currentTarget.setPointerCapture(event.pointerId);
     grip.current = { angle: pointerAngle(event), heading: shown ?? 0 };
     setHeld(grip.current.heading);
+    glide.hold();
   }
 
   function drag(event: PointerEvent<HTMLDivElement>): void {
@@ -55,8 +59,10 @@ export function CompassDemo(): ReactElement {
   }
 
   function release(): void {
+    if (!grip.current) return;
     grip.current = null;
     setHeld(null);
+    glide.release();
   }
 
   return (
@@ -68,7 +74,10 @@ export function CompassDemo(): ReactElement {
       >
         <InstrumentLabel>Compass</InstrumentLabel>
         <Heading.Card
-          className="select-none pointer-fine:cursor-grab pointer-fine:active:cursor-grabbing"
+          className={cn(
+            "select-none pointer-fine:cursor-grab pointer-fine:active:cursor-grabbing",
+            glide.className,
+          )}
           onPointerDown={grab}
           onPointerMove={drag}
           onLostPointerCapture={release}
@@ -79,7 +88,8 @@ export function CompassDemo(): ReactElement {
         </span>
         <Slider
           aria-labelledby={sliderLabel}
-          className="-my-2.5 touch-manipulation *:min-h-11"
+          // The thumb answers to 44 px. A track that tall would take every scroll that starts on it.
+          className="my-2.5 touch-manipulation [&_[data-slot=slider-thumb]]:after:-inset-[17px]"
           value={[target]}
           min={0}
           max={355}
