@@ -143,17 +143,21 @@ export function EmergencyStop({
       className={cn(INSTRUMENT_FRAME, "gap-4", className)}
       {...props}
     >
-      <div className="flex items-start justify-between gap-3">
-        <div className="flex min-w-0 flex-col gap-1">
-          <span className="truncate text-sm font-medium">{label}</span>
-          {description ? (
-            <span className="text-muted-foreground text-xs text-pretty">{description}</span>
-          ) : null}
+      {/* A narrow card gives the status its own line in every state. Wrapping only for the longer
+          words would move the button under the finger that just pressed it. */}
+      <div className="@container">
+        <div className="flex items-start justify-between gap-3 @max-[210px]:flex-col @max-[210px]:gap-2">
+          <div className="flex min-w-0 flex-col gap-1">
+            <span className="text-sm font-medium text-pretty">{label}</span>
+            {description ? (
+              <span className="text-muted-foreground text-xs text-pretty">{description}</span>
+            ) : null}
+          </div>
+          {/* Every state of a stop is worth interrupting for, the passing ones included. */}
+          <InstrumentStatus tone={STATUS_TONE[status]} label={label} live="assertive" announce>
+            {STATUS_TEXT[status]}
+          </InstrumentStatus>
         </div>
-        {/* Every state of a stop is worth interrupting for, the passing ones included. */}
-        <InstrumentStatus tone={STATUS_TONE[status]} label={label} live="assertive" announce>
-          {STATUS_TEXT[status]}
-        </InstrumentStatus>
       </div>
 
       <div className="flex flex-1 items-center justify-center py-2">
