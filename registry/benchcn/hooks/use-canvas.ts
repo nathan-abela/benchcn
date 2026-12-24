@@ -24,8 +24,10 @@ export type UseCanvasOptions = {
 };
 
 export type CanvasHandle = {
-  /** Draws once on the next animation frame. A no-op while running, which draws anyway. Also
-   * called whenever `draw` changes. */
+  /**
+   * Draws once on the next animation frame, for input that should not wait for a slowed loop. A
+   * no-op while running at the full frame rate, which draws anyway.
+   */
   redraw: () => void;
 };
 
@@ -39,18 +41,25 @@ export function useCanvas(
   const renderRef = useRef<() => void>(() => {});
   const pending = useRef(0);
 
-  const redraw = useCallback(() => {
-    if (running || pending.current) return;
+  const request = useCallback(() => {
+    if (pending.current) return;
     pending.current = requestAnimationFrame(() => {
       pending.current = 0;
       renderRef.current();
     });
-  }, [running]);
+  }, []);
 
+  const redraw = useCallback(() => {
+    const slowed = fps > 0 || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (!running || slowed) request();
+  }, [running, fps, request]);
+
+  // A new `draw` alone does not jump a slowed loop: props that change with every render would
+  // bring the full frame rate back under reduced motion.
   useEffect(() => {
     drawRef.current = draw;
-    redraw();
-  }, [draw, redraw]);
+    if (!running) request();
+  }, [draw, running, request]);
 
   useEffect(() => {
     const canvas = ref.current;

@@ -19,6 +19,7 @@ import { type CanvasFrame, useCanvas } from "@/registry/benchcn/hooks/use-canvas
 import {
   channelToken,
   FOCUSABLE_DISABLED,
+  TOUCH_TARGET,
   INSTRUMENT_FRAME,
   InstrumentLabel,
   resolveCssColor,
@@ -522,14 +523,14 @@ export function LogicAnalyzer({
             {decode ? `${decode.protocol} · ` : ""}
             {formatSi(windowSpan, "s")} shown · {formatSi(lanes[0]?.sampleRate ?? 0, "S/s")}
           </span>
-          <div className="flex items-center gap-1">
+          <div className="flex items-center gap-1 pointer-coarse:gap-5">
             <Button
               variant="outline"
               size="icon-xs"
               aria-label="Zoom out"
               disabled={!canZoomOut}
               focusableWhenDisabled
-              className={FOCUSABLE_DISABLED}
+              className={cn(FOCUSABLE_DISABLED, TOUCH_TARGET)}
               onClick={() => zoomOnFocus(ZOOM_STEP)}
             >
               −
@@ -540,7 +541,7 @@ export function LogicAnalyzer({
               aria-label="Zoom in"
               disabled={!canZoomIn}
               focusableWhenDisabled
-              className={FOCUSABLE_DISABLED}
+              className={cn(FOCUSABLE_DISABLED, TOUCH_TARGET)}
               onClick={() => zoomOnFocus(1 / ZOOM_STEP)}
             >
               +
@@ -551,7 +552,7 @@ export function LogicAnalyzer({
               aria-label="Fit to capture"
               disabled={!canZoomOut}
               focusableWhenDisabled
-              className={FOCUSABLE_DISABLED}
+              className={cn(FOCUSABLE_DISABLED, TOUCH_TARGET)}
               onClick={() => setWindow({ start: 0, end: total }, { animate: true, focus })}
             >
               Fit

@@ -13,6 +13,7 @@ import {
   type RefObject,
   use,
   useCallback,
+  useEffect,
   useMemo,
   useRef,
   useState,
@@ -25,6 +26,7 @@ import { type CanvasFrame, useCanvas } from "@/registry/benchcn/hooks/use-canvas
 import {
   channelToken,
   FOCUSABLE_DISABLED,
+  TOUCH_TARGET,
   INSTRUMENT_FRAME,
   InstrumentLabel,
   Readout as ReadoutCell,
@@ -127,6 +129,8 @@ type SnapshotStore = {
   get: () => SpectrumSnapshot;
   subscribe: (listener: () => void) => () => void;
   due: (time: number) => boolean;
+  /** Makes the next frame due, for a reading someone is waiting on. */
+  hurry: () => void;
   publish: (next: SpectrumSnapshot, time: number) => void;
 };
 
@@ -214,6 +218,9 @@ function createSnapshotStore(): SnapshotStore {
       return () => listeners.delete(listener);
     },
     due: (time) => time - lastPublish >= PUBLISH_INTERVAL,
+    hurry() {
+      lastPublish = Number.NEGATIVE_INFINITY;
+    },
     publish(next, time) {
       lastPublish = time;
       snapshot = next;
@@ -845,7 +852,13 @@ function Screen({ className, ...props }: SpectrumScreenProps): ReactElement {
     ],
   );
 
-  useCanvas(canvasRef, { draw, running });
+  const { redraw } = useCanvas(canvasRef, { draw, running });
+  // A marker or a span that moved is read on the next frame, not when the readings are next due
+  // or when a loop slowed by reduced motion comes round.
+  useEffect(() => {
+    store.hurry();
+    redraw();
+  }, [markerFrequency, span, store, redraw]);
 
   const manual = marker === "manual";
   const fractionAt = (event: ReactPointerEvent<HTMLDivElement>) => {
@@ -1214,14 +1227,18 @@ function Zoom({ className, ...props }: SpectrumZoomProps): ReactElement | null {
   };
 
   return (
-    <div data-slot="spectrum-zoom" className={cn("flex items-center gap-1", className)} {...props}>
+    <div
+      data-slot="spectrum-zoom"
+      className={cn("flex items-center gap-1 pointer-coarse:gap-5", className)}
+      {...props}
+    >
       <Button
         variant="outline"
         size="icon-xs"
         aria-label="Zoom out"
         disabled={!zoomed}
         focusableWhenDisabled
-        className={FOCUSABLE_DISABLED}
+        className={cn(FOCUSABLE_DISABLED, TOUCH_TARGET)}
         onClick={() => zoomBy(ZOOM_STEP)}
       >
         −
@@ -1232,7 +1249,7 @@ function Zoom({ className, ...props }: SpectrumZoomProps): ReactElement | null {
         aria-label="Zoom in"
         disabled={span.max - span.min <= narrowest * 1.001}
         focusableWhenDisabled
-        className={FOCUSABLE_DISABLED}
+        className={cn(FOCUSABLE_DISABLED, TOUCH_TARGET)}
         onClick={() => zoomBy(1 / ZOOM_STEP)}
       >
         +
@@ -1243,7 +1260,7 @@ function Zoom({ className, ...props }: SpectrumZoomProps): ReactElement | null {
         aria-label="Full span"
         disabled={!zoomed}
         focusableWhenDisabled
-        className={FOCUSABLE_DISABLED}
+        className={cn(FOCUSABLE_DISABLED, TOUCH_TARGET)}
         onClick={() => setSpan(null)}
       >
         Full

@@ -46,6 +46,14 @@ export const INSTRUMENT_KEY = [
  */
 export const FOCUSABLE_DISABLED = "data-disabled:pointer-events-none data-disabled:opacity-50";
 
+/**
+ * Grows the area a small control answers to by 10 px each way on a touch screen, which takes a
+ * 24 px button to 44 px without changing how it looks. Neighbours need 20 px between them. The
+ * inset counts from inside the button's 1 px border.
+ */
+export const TOUCH_TARGET =
+  "relative pointer-coarse:after:absolute pointer-coarse:after:-inset-[11px]";
+
 /** Where a command stands, in the words the controls already use for it. */
 export type InstrumentStatusTone =
   | "unknown"

@@ -12,6 +12,7 @@ import {
   type ReactNode,
   use,
   useCallback,
+  useEffect,
   useMemo,
   useRef,
   useState,
@@ -118,6 +119,8 @@ type SnapshotStore = {
   get: () => SpectrogramSnapshot;
   subscribe: (listener: () => void) => () => void;
   due: (time: number) => boolean;
+  /** Makes the next frame due, for a reading someone is waiting on. */
+  hurry: () => void;
   publish: (next: SpectrogramSnapshot, time: number) => void;
 };
 
@@ -199,6 +202,9 @@ function createSnapshotStore(): SnapshotStore {
       return () => listeners.delete(listener);
     },
     due: (time) => time - lastPublish >= PUBLISH_INTERVAL,
+    hurry() {
+      lastPublish = Number.NEGATIVE_INFINITY;
+    },
     publish(next, time) {
       lastPublish = time;
       snapshot = next;
@@ -604,7 +610,14 @@ function Screen({ className, ...props }: WaterfallScreenProps): ReactElement {
     ],
   );
 
-  useCanvas(canvasRef, { draw, running });
+  const { redraw } = useCanvas(canvasRef, { draw, running });
+  // A cursor that moved is read on the next frame, not when the readings are next due or when a
+  // loop slowed by reduced motion comes round.
+  useEffect(() => {
+    store.hurry();
+    redraw();
+  }, [cursor, store, redraw]);
+  const beforePress = useRef(cursor);
 
   const snapshot = useSyncExternalStore(store.subscribe, store.get, () => EMPTY_SNAPSHOT);
   const middle = fractionToFrequency(0.5, span.min, span.max, frequencyScale);
@@ -636,8 +649,11 @@ function Screen({ className, ...props }: WaterfallScreenProps): ReactElement {
   const onPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
     if (event.button !== 0) return;
     event.currentTarget.setPointerCapture(event.pointerId);
+    beforePress.current = cursor;
     place(event);
   };
+  // The browser cancels a press it takes over to scroll the page, and the cursor goes back.
+  const onPointerCancel = () => setCursor(beforePress.current);
   const onPointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
     if (event.currentTarget.hasPointerCapture(event.pointerId)) place(event);
   };
@@ -685,6 +701,7 @@ function Screen({ className, ...props }: WaterfallScreenProps): ReactElement {
         style={PLOT}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
+        onPointerCancel={onPointerCancel}
         onKeyDown={onKeyDown}
       >
         {placed ? (

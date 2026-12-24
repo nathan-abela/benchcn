@@ -74,7 +74,23 @@ type CanContextValue = {
   clear: () => void;
   changeHold: number;
   quietAfter: number;
+  traceView: TraceViewStore;
 };
+
+type TraceView = { following: boolean; top: number };
+
+/** Where the trace is scrolled to. Kept above the trace, which a tab unmounts while it is hidden. */
+type TraceViewStore = { get: () => TraceView; set: (next: TraceView) => void };
+
+function createTraceView(): TraceViewStore {
+  let view: TraceView = { following: true, top: 0 };
+  return {
+    get: () => view,
+    set(next) {
+      view = next;
+    },
+  };
+}
 
 const CanContext = createContext<CanContextValue | null>(null);
 
@@ -141,6 +157,7 @@ function Root({
     return () => window.clearInterval(timer);
   }, [store, paused, interval]);
 
+  const [traceView] = useState(createTraceView);
   const matches = useMemo(() => createCanFilter(filter, names), [filter, names]);
   const shown = useMemo(() => snapshot.identifiers.filter(matches), [snapshot, matches]);
 
@@ -180,8 +197,21 @@ function Root({
       },
       changeHold,
       quietAfter,
+      traceView,
     }),
-    [snapshot, shown, names, matches, filter, paused, store, bus, changeHold, quietAfter],
+    [
+      snapshot,
+      shown,
+      names,
+      matches,
+      filter,
+      paused,
+      store,
+      bus,
+      changeHold,
+      quietAfter,
+      traceView,
+    ],
   );
 
   return (
@@ -450,16 +480,21 @@ const FOLLOW_SLACK = 8;
 export type CanTraceProps = ComponentProps<"section">;
 
 function Trace({ className, onScroll, onKeyDown, ...props }: CanTraceProps): ReactElement {
-  const { snapshot, matches, names } = useCan();
+  const { snapshot, matches, names, traceView } = useCan();
   const rows = useMemo(() => snapshot.trace.filter(matches), [snapshot.trace, matches]);
   const scroller = useRef<HTMLElement>(null);
-  const following = useRef(true);
+  const restored = useRef(false);
 
   // After every render, since any of them may have added rows, and before paint, so a new row
-  // never shows below the fold for a frame.
+  // never shows below the fold for a frame. A trace that was scrolled away from the end goes back
+  // to where it was once, when it mounts.
   useLayoutEffect(() => {
     const element = scroller.current;
-    if (element && following.current) element.scrollTop = element.scrollHeight;
+    if (!element) return;
+    const view = traceView.get();
+    if (view.following) element.scrollTop = element.scrollHeight;
+    else if (!restored.current) element.scrollTop = view.top;
+    restored.current = true;
   });
 
   return (
@@ -476,14 +511,16 @@ function Trace({ className, onScroll, onKeyDown, ...props }: CanTraceProps): Rea
       className={cn(SCROLLER, className)}
       onScroll={(event) => {
         const element = event.currentTarget;
-        following.current =
-          element.scrollHeight - element.scrollTop - element.clientHeight < FOLLOW_SLACK;
+        traceView.set({
+          following: element.scrollHeight - element.scrollTop - element.clientHeight < FOLLOW_SLACK,
+          top: element.scrollTop,
+        });
         onScroll?.(event);
       }}
       onKeyDown={(event) => {
         if (event.key === "End") {
           event.preventDefault();
-          following.current = true;
+          traceView.set({ ...traceView.get(), following: true });
           event.currentTarget.scrollTop = event.currentTarget.scrollHeight;
         }
         onKeyDown?.(event);
