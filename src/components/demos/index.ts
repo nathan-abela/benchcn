@@ -178,7 +178,7 @@ export const demos: Record<string, Demo> = {
   robot: {
     component: lazy(() => import("./robot-demo").then((m) => ({ default: m.RobotDemo }))),
     source: robotSource,
-    placeholder: { base: 1885, sm: 2066, md: 1250, lg: 1302, xl: 794 },
+    placeholder: { base: 2260, sm: 1424, md: 1374, lg: 1104, xl: 1104 },
   },
   "alarm-list": {
     component: lazy(() => import("./alarm-list-demo").then((m) => ({ default: m.AlarmListDemo }))),

@@ -1,7 +1,8 @@
 // benchcn.dev · robot
 // A teleoperated robot: an e-stop that wins over everything, a drive that must be enabled on
 // purpose, a joystick that streams velocities only while the drive is confirmed, the path driven
-// so far, battery and speed, alarms and the log. Runs on the mock device until you pass a source.
+// so far, which way it points, battery and speed, alarms and the log. Runs on the mock device
+// until you pass a source.
 import type { ComponentProps, ReactElement, ReactNode } from "react";
 
 import { cn } from "@/lib/utils";
@@ -11,12 +12,14 @@ import { usePoseTrail } from "@/registry/benchcn/hooks/use-pose-trail";
 import { useStripSeries } from "@/registry/benchcn/hooks/use-strip-series";
 import { INITIAL_ACTUATOR_STATE } from "@/registry/benchcn/lib/actuator";
 import type { AlarmRule } from "@/registry/benchcn/lib/alarms";
-import { InstrumentLabel } from "@/registry/benchcn/lib/instrument";
+import { headingFromYaw } from "@/registry/benchcn/lib/compass";
+import { INSTRUMENT_FRAME, InstrumentLabel } from "@/registry/benchcn/lib/instrument";
 import type { SourceHandle } from "@/registry/benchcn/lib/source-store";
 import { setCommand } from "@/registry/benchcn/lib/wire";
 import { ActuatorControl } from "@/registry/benchcn/ui/actuator-control/actuator-control";
 import { AlarmList } from "@/registry/benchcn/ui/alarm-list/alarm-list";
 import { BatteryIndicator } from "@/registry/benchcn/ui/battery-indicator/battery-indicator";
+import { Compass, Heading } from "@/registry/benchcn/ui/compass/compass";
 import { ConnectionStatus } from "@/registry/benchcn/ui/connection-status/connection-status";
 import { EmergencyStop } from "@/registry/benchcn/ui/emergency-stop/emergency-stop";
 import { Joystick, type JoystickVector } from "@/registry/benchcn/ui/joystick/joystick";
@@ -29,7 +32,7 @@ export type RobotProps = ComponentProps<"section"> & {
   /** Any source handle. Without one the block runs its own mock device. */
   source?: SourceHandle;
   title?: string;
-  /** `kiosk` fills an 800×480 touchscreen with the stop, the drive and the joystick. */
+  /** `kiosk` fills an 800×480 touchscreen with the stop, the joystick, the drive and a compass. */
   layout?: "grid" | "kiosk";
   /** Channel ids, if your device names them differently. */
   channels?: Partial<typeof DEFAULT_CHANNELS>;
@@ -103,6 +106,10 @@ function Panel({
   const trail = usePoseTrail(source);
   const motion = useStripSeries(source, [ch.speed, ch.turnRate]);
   const battery = readings[ch.battery]?.v;
+  // The same channel the pose trail reads, so the compass and the arrow on the plot cannot disagree.
+  const yaw = readings.heading?.v;
+  // The odometry frame's x axis stands in for east, so north is up on the plot.
+  const heading = typeof yaw === "number" ? headingFromYaw(yaw) : null;
 
   const stopControl = (
     <EmergencyStop
@@ -162,26 +169,39 @@ function Panel({
       </header>
 
       {kiosk ? (
-        <div className="grid min-h-0 flex-1 grid-cols-3 gap-4 [&_[data-slot=actuator-control]_dl]:hidden">
+        // The drive needs little height without its readbacks, so the compass sits under it: a dial
+        // as large as the space left allows, without its readout.
+        <div className="grid min-h-0 flex-1 grid-cols-3 gap-4 *:min-w-0 [&_[data-slot=actuator-control]_dl]:hidden">
           {stopControl}
           {pad}
-          {driveControl}
+          <div className="flex min-h-0 flex-col gap-4">
+            {driveControl}
+            <Heading.Root className={cn(INSTRUMENT_FRAME, "min-h-0 flex-1")} heading={heading}>
+              <InstrumentLabel>Compass</InstrumentLabel>
+              <div className="[container-type:size] flex min-h-0 flex-1 items-center justify-center">
+                <Heading.Card style={{ width: "min(100cqw, 100cqh)" }} />
+              </div>
+            </Heading.Root>
+          </div>
         </div>
       ) : (
-        // Stop and enable come first so a phone shows them first. On wide screens each row pairs
-        // cards of similar height (stop, joystick, odometry; drive and motion; alarms and the log)
-        // and the cards stretch to the row, so no column leaves a hole under it.
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          <Cell className="xl:col-start-1 xl:row-start-1">{stopControl}</Cell>
-          <Cell className="xl:col-start-1 xl:row-start-2">{driveControl}</Cell>
-          <Cell className="xl:col-start-2 xl:row-start-1">{pad}</Cell>
-          <Cell className="xl:col-start-3 xl:row-start-1">
+        // Stop and enable come first so a phone shows them first. With two columns or more the
+        // alarms move beside the controls, which leaves the joystick, the path and the compass
+        // together. Cards stretch to their row, so no column leaves a hole under it.
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <Cell>{stopControl}</Cell>
+          <Cell>{driveControl}</Cell>
+          <Cell>{pad}</Cell>
+          <Cell>
             <OdometryPlot path={trail.path} pose={trail.pose} />
           </Cell>
-          <Cell className="md:col-span-2 xl:col-start-2 xl:row-start-2">
+          <Cell>
+            <Compass heading={heading} />
+          </Cell>
+          <Cell className="sm:col-span-2 lg:col-span-3">
             <StripChart title="Motion" series={motion} seconds={30} height={150} />
           </Cell>
-          <Cell className="md:col-span-2 xl:col-span-1 xl:col-start-1 xl:row-start-3">
+          <Cell className="sm:col-start-2 sm:row-start-2 lg:col-start-3 lg:row-start-1">
             <AlarmList
               alarms={alarms.alarms}
               onAcknowledge={alarms.acknowledge}
@@ -190,7 +210,7 @@ function Panel({
               onUnshelve={alarms.unshelve}
             />
           </Cell>
-          <Cell className="md:col-span-2 xl:col-start-2 xl:row-start-3">
+          <Cell className="sm:col-span-2 lg:col-span-3">
             <SerialConsole
               lines={logs.map((log, i) => ({ id: i, text: log.log, level: log.lvl, t: log.t }))}
               height={120}

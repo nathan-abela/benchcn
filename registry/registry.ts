@@ -917,7 +917,7 @@ export const registry: RegistryItem[] = [
     type: "registry:block",
     title: "Robot",
     description:
-      "Teleoperated robot dashboard block: an e-stop that wins over everything, a drive that must be enabled on purpose, a joystick that streams only while the drive is confirmed, odometry, battery, alarms, motion trend and the log, with a kiosk layout for 800x480 screens.",
+      "Teleoperated robot dashboard block: an e-stop that wins over everything, a drive that must be enabled on purpose, a joystick that streams only while the drive is confirmed, odometry, a compass, battery, alarms, motion trend and the log, with a kiosk layout for 800x480 screens.",
     files: [{ path: "registry/benchcn/blocks/robot/robot.tsx", type: "registry:component" }],
     registryDependencies: [
       `${ns}/use-mock-device`,
@@ -925,6 +925,7 @@ export const registry: RegistryItem[] = [
       `${ns}/emergency-stop`,
       `${ns}/joystick`,
       `${ns}/odometry-plot`,
+      `${ns}/compass`,
       `${ns}/actuator-control`,
       `${ns}/alarm-list`,
       `${ns}/battery-indicator`,
