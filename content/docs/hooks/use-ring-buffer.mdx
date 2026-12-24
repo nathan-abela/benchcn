@@ -24,7 +24,9 @@ const ch1 = useRingBuffer(source.store, "ch1", { capacity: 65_536 });
 />;
 ```
 
-`block` messages (`{"ch","vs","sr"}`) are appended whole with their sample rate. Single `sample` messages are appended one by one with the rate estimated from their spacing.
+`block` messages (`{"ch","vs","sr"}`) are appended whole with their sample rate. Single `sample` messages are appended one by one with the rate estimated from their spacing. The estimate is the mean over the last 256 samples and is held until it moves by more than 2 percent, so jitter does not change it with every sample.
+
+A different `store` or `channel` empties the buffer, so it never mixes two signals.
 
 ## Options
 

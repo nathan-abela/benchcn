@@ -44,7 +44,7 @@ const thermal = useRingBuffer(source.store, "thermal", { capacity: 64 });
 <ThermalGrid data={() => thermal.buffer.tail(64).values} rows={8} columns={8} />;
 ```
 
-The status reads Waiting until `data` holds a value for every cell.
+The status reads Waiting until `data` holds a value for every cell, and again when the frame has not changed for five seconds, which is how a source that has stopped looks.
 
 ## Anatomy
 
@@ -72,7 +72,7 @@ The screen takes the shape of the grid, so cells are square. Colour is temperatu
 
 The ring marks the hottest cell of the frame. Min, Max and Mean cover every cell that has a reading, and are refreshed ten times a second.
 
-A cell that is not a finite number is drawn empty and left out of the readouts. The wire protocol carries numbers only, so fill a dead pixel on the device before sending the frame.
+A cell that is `null` or not a finite number is drawn empty and left out of the readouts. The wire protocol carries numbers only, so fill a dead pixel on the device before sending the frame.
 
 Sensors number their pixels from their own corner, and the picture is mirrored or not depending on which way the sensor faces. `mirror` swaps left and right and `flip` swaps top and bottom. Rows and columns in the readouts are counted on the picture as shown.
 

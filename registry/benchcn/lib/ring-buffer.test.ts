@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { RingBuffer } from "./ring-buffer";
+import { createRateEstimator, RingBuffer } from "./ring-buffer";
 
 function filled(capacity: number, count: number): RingBuffer {
   const buffer = new RingBuffer({ capacity });
@@ -121,5 +121,65 @@ describe("RingBuffer", () => {
 
       expect(seen).toEqual([1, 2, 3]);
     });
+  });
+});
+
+describe("createRateEstimator", () => {
+  it("should read 0 until two samples are apart in time", () => {
+    const estimator = createRateEstimator();
+
+    const rates = [estimator.push(1000), estimator.push(1000)];
+
+    expect(rates).toEqual([0, 0]);
+  });
+
+  it("should read the rate of evenly spaced samples", () => {
+    const estimator = createRateEstimator();
+
+    for (let i = 0; i < 10; i += 1) estimator.push(i * 10);
+
+    expect(estimator.rate).toBeCloseTo(100, 9);
+  });
+
+  it("should hold one rate while the spacing jitters", () => {
+    const estimator = createRateEstimator();
+    const jitter = [0, 3, -2, 1, -3, 2];
+    const rates = new Set<number>();
+
+    for (let i = 0; i < 1000; i += 1) {
+      const rate = estimator.push(i * 10 + jitter[i % jitter.length]);
+      if (i >= 256) rates.add(rate);
+    }
+
+    expect({ count: rates.size, near: Math.abs(estimator.rate - 100) < 2 }).toEqual({
+      count: 1,
+      near: true,
+    });
+  });
+
+  it("should follow a rate that really changes", () => {
+    const estimator = createRateEstimator();
+    for (let i = 0; i < 40; i += 1) estimator.push(i * 10);
+
+    for (let i = 0; i < 300; i += 1) estimator.push(400 + i * 20);
+
+    expect(Math.abs(estimator.rate - 50)).toBeLessThan(1);
+  });
+
+  it("should count samples that share a timestamp", () => {
+    const estimator = createRateEstimator();
+
+    for (let i = 0; i <= 30; i += 1) estimator.push(Math.floor(i / 10) * 1000);
+
+    expect(estimator.rate).toBeCloseTo(10, 9);
+  });
+
+  it("should start again when the clock steps back", () => {
+    const estimator = createRateEstimator();
+    for (let i = 0; i < 10; i += 1) estimator.push(5000 + i * 10);
+
+    for (let i = 0; i < 10; i += 1) estimator.push(i * 100);
+
+    expect(estimator.rate).toBeCloseTo(10, 9);
   });
 });

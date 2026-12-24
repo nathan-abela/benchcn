@@ -30,6 +30,7 @@ import {
   cellIndex,
   cellOf,
   colorRange,
+  copyFrame,
   frameStats,
   moveCell,
   orientFrame,
@@ -42,7 +43,10 @@ import {
 
 export type { ThermalCell, ThermalRange };
 
-export type ThermalData = ArrayLike<number> | (() => ArrayLike<number>);
+/** One value per cell. `null` and `NaN` are cells with no reading. */
+export type ThermalFrame = ArrayLike<number | null>;
+
+export type ThermalData = ThermalFrame | (() => ThermalFrame);
 
 export type ThermalReading = ThermalCell & {
   /** Null where the cell has no reading. */
@@ -50,7 +54,10 @@ export type ThermalReading = ThermalCell & {
 };
 
 export type ThermalSnapshot = {
-  /** False until a frame with a value for every cell has arrived. */
+  /**
+   * False until a frame with a value for every cell has arrived, and again once the frame has
+   * gone five seconds without changing.
+   */
   ready: boolean;
   min: number | null;
   max: number | null;
@@ -123,6 +130,11 @@ const EMPTY_SNAPSHOT: ThermalSnapshot = {
   cursor: null,
 };
 const PUBLISH_INTERVAL = 100;
+/**
+ * Milliseconds a frame may stay the same before the source counts as stopped. The slowest thermal
+ * arrays send a frame every two seconds, and the noise of a real one changes every frame.
+ */
+const STALE_AFTER = 5000;
 const SCREEN_FALLBACK = "oklch(0.17 0.004 80)";
 /** Radius of the ring on the hottest cell, as a share of the cell and in pixels at either end. */
 const HOTTEST_RING = { share: 0.3, min: 4, max: 9 };
@@ -159,7 +171,7 @@ function createSnapshotStore(): SnapshotStore {
   };
 }
 
-function getFrame(data: ThermalData): ArrayLike<number> {
+function getFrame(data: ThermalData): ThermalFrame {
   return typeof data === "function" ? data() : data;
 }
 
@@ -311,6 +323,8 @@ function Screen({ className, style, ...props }: ThermalScreenProps): ReactElemen
   const cells = rows * columns;
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const held = useRef<Float32Array | null>(null);
+  /** Frame time the held frame last changed at. */
+  const changedAt = useRef(Number.NEGATIVE_INFINITY);
   const turned = useRef<Float32Array | null>(null);
   const picture = useRef<Picture | null>(null);
 
@@ -327,8 +341,10 @@ function Screen({ className, style, ...props }: ThermalScreenProps): ReactElemen
         if (next.length < cells) {
           held.current = null;
         } else {
-          if (held.current?.length !== cells) held.current = new Float32Array(cells);
-          for (let i = 0; i < cells; i += 1) held.current[i] = next[i];
+          const kept = held.current?.length === cells ? held.current : null;
+          const frame = kept ?? new Float32Array(cells);
+          if (copyFrame(next, cells, frame) || !kept) changedAt.current = time;
+          held.current = frame;
         }
       }
       let frame = held.current;
@@ -377,7 +393,8 @@ function Screen({ className, style, ...props }: ThermalScreenProps): ReactElemen
       if (running && !store.due(time)) return;
       store.publish(
         {
-          ready: true,
+          // Stop holds a frame on purpose, so only a running grid can lose its source.
+          ready: !running || time - changedAt.current <= STALE_AFTER,
           min: stats.min,
           max: stats.max,
           mean: stats.mean,

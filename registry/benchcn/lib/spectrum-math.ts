@@ -150,7 +150,10 @@ export type SpectrumProcessor = {
   readonly held: Float32Array;
   /** Sweeps taken since the last reset. */
   readonly sweeps: number;
-  /** Takes the newest `size` samples. Returns false, and changes nothing, when there are fewer. */
+  /**
+   * Takes the newest `size` samples. Returns false, and changes nothing, when there are fewer or
+   * when they are the ones it took last time, so a source that has stopped is not swept again.
+   */
   process(samples: ArrayLike<number>, options?: SweepOptions): boolean;
   reset(): void;
 };
@@ -166,6 +169,7 @@ export function createSpectrumProcessor(
   const bins = size / 2 + 1;
   const re = new Float64Array(size);
   const im = new Float64Array(size);
+  const taken = new Float64Array(size);
   const power = new Float32Array(bins);
   const levels = new Float32Array(bins);
   const held = new Float32Array(bins);
@@ -184,8 +188,19 @@ export function createSpectrumProcessor(
     process(samples, { averages = 1, maxHold = false } = {}) {
       if (samples.length < size) return false;
       const offset = samples.length - size;
+      let fresh = sweeps === 0;
+      let last = 0;
       for (let i = 0; i < size; i += 1) {
-        re[i] = samples[offset + i] * coefficients[i];
+        // One sample that is not a number would spread to every bin and never leave the average.
+        // It reads as the sample before it.
+        const sample = samples[offset + i];
+        if (Number.isFinite(sample)) last = sample;
+        if (taken[i] !== last) fresh = true;
+        taken[i] = last;
+      }
+      if (!fresh) return false;
+      for (let i = 0; i < size; i += 1) {
+        re[i] = taken[i] * coefficients[i];
         im[i] = 0;
       }
       fft.transform(re, im);

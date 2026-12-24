@@ -27,6 +27,26 @@ function clamp(value: number, min: number, max: number): number {
 }
 
 /**
+ * Copies the first `cells` values of a frame into `out` and returns whether any of them changed.
+ * A cell that is not a number becomes one with no reading. Written straight into a typed array,
+ * the `null` JSON sends for a missing value would read as 0.
+ */
+export function copyFrame(
+  frame: ArrayLike<number | null>,
+  cells: number,
+  out: Float32Array,
+): boolean {
+  let changed = false;
+  for (let i = 0; i < cells; i += 1) {
+    const value = frame[i];
+    const next = typeof value === "number" ? Math.fround(value) : Number.NaN;
+    if (!Object.is(next, out[i])) changed = true;
+    out[i] = next;
+  }
+  return changed;
+}
+
+/**
  * Minimum, maximum, mean and hottest cell of the first `cells` values. A cell that is not a
  * finite number, which is how a dead pixel arrives, is left out. Null when no cell has a reading.
  */

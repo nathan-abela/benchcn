@@ -47,7 +47,7 @@ const ch1 = useRingBuffer(source.store, "ch1", { capacity: 65_536 });
 <Spectrogram data={() => ch1.buffer.tail(2048).values} sampleRate={ch1.sampleRate} />;
 ```
 
-The status reads Waiting until the buffer holds `fftSize` samples.
+The status reads Waiting until the buffer holds `fftSize` samples, and again when the samples have not changed for two seconds, which is how a source that has stopped looks. A sample that is not a finite number reads as the one before it.
 
 ## Anatomy
 

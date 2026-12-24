@@ -119,3 +119,44 @@ export class RingBuffer {
     return { min, max };
   }
 }
+
+export type RateEstimator = {
+  /** Samples per second. 0 until two samples with different times have been seen. */
+  readonly rate: number;
+  /** Takes the time of the next sample in milliseconds and returns the rate. */
+  push(time: number): number;
+};
+
+const RATE_WINDOW = 256;
+const RATE_TOLERANCE = 0.02;
+
+/**
+ * Estimates a sample rate from the times of single samples, as the mean spacing of the last 256.
+ * A rate is held until the estimate drifts more than 2 percent from it, so jitter in the arrival
+ * times does not hand an instrument a new rate, and a reason to start over, with every sample.
+ */
+export function createRateEstimator(): RateEstimator {
+  const times = new Float64Array(RATE_WINDOW);
+  let head = 0;
+  let count = 0;
+  let rate = 0;
+
+  return {
+    get rate() {
+      return rate;
+    },
+    push(time) {
+      const newest = times[(head + RATE_WINDOW - 1) % RATE_WINDOW];
+      // A clock that steps back has started again, and so does the estimate.
+      if (count > 0 && time < newest) count = 0;
+      times[head] = time;
+      head = (head + 1) % RATE_WINDOW;
+      if (count < RATE_WINDOW) count += 1;
+      const span = time - times[(head + RATE_WINDOW - count) % RATE_WINDOW];
+      if (span <= 0) return rate;
+      const estimate = ((count - 1) * 1000) / span;
+      if (Math.abs(estimate - rate) > rate * RATE_TOLERANCE) rate = estimate;
+      return rate;
+    },
+  };
+}

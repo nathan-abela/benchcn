@@ -81,7 +81,10 @@ export type SpectrumTone = {
 };
 
 export type SpectrumSnapshot = {
-  /** False until a channel has handed over enough samples for one FFT. */
+  /**
+   * False until the source channel has handed over enough samples for one FFT, and again once it
+   * has gone two seconds without a new sample.
+   */
   ready: boolean;
   measurements: Record<string, SpectrumMeasurements>;
   /** Peaks of the source channel inside the span, strongest first. */
@@ -163,6 +166,8 @@ const EMPTY_SNAPSHOT: SpectrumSnapshot = {
   marker: null,
 };
 const PUBLISH_INTERVAL = 100;
+/** Milliseconds the samples may stay the same before the source counts as stopped. */
+const STALE_AFTER = 2000;
 const DEFAULT_DIVISIONS = { x: 10, y: 10 };
 const SCREEN_FALLBACK = "oklch(0.17 0.004 80)";
 /** Peaks kept for the marker to step between, whatever the table shows. */
@@ -515,21 +520,30 @@ function drawMarkerPoint(ctx: CanvasRenderingContext2D, x: number, y: number): v
   ctx.restore();
 }
 
-type ChannelProcessor = { key: string; processor: SpectrumProcessor };
+type ChannelProcessor = {
+  key: string;
+  processor: SpectrumProcessor;
+  /** Frame time of the last sweep that had new samples. */
+  sweptAt: number;
+};
 
 function processorFor(
   processors: Map<string, ChannelProcessor>,
   channel: SpectrumChannel,
   fftSize: number,
   windowFunction: WindowFunction,
-): SpectrumProcessor {
+): ChannelProcessor {
   // A different size, window or sample rate makes the running average meaningless: start again.
   const key = `${fftSize}:${windowFunction}:${channel.sampleRate}`;
   const current = processors.get(channel.id);
-  if (current?.key === key) return current.processor;
-  const processor = createSpectrumProcessor(fftSize, windowFunction);
-  processors.set(channel.id, { key, processor });
-  return processor;
+  if (current?.key === key) return current;
+  const created = {
+    key,
+    processor: createSpectrumProcessor(fftSize, windowFunction),
+    sweptAt: Number.NEGATIVE_INFINITY,
+  };
+  processors.set(channel.id, created);
+  return created;
 }
 
 function searchPeaks(
@@ -715,20 +729,25 @@ function Screen({ className, ...props }: SpectrumScreenProps): ReactElement {
         unit: levelUnit(source?.unit),
       });
 
+      // A hidden channel is not swept, so what it last measured goes with it. Kept, a hidden
+      // source would go on feeding the marker and the peak table a spectrum that no longer moves.
       const live = processors.current;
       for (const id of live.keys()) {
-        if (!channels.some((channel) => channel.id === id)) live.delete(id);
+        if (!channels.some((channel) => channel.id === id && channel.visible !== false)) {
+          live.delete(id);
+        }
       }
       // Readings are refreshed ten times a second while running, and on every redraw when stopped.
       const refresh = !running || store.due(time);
       const measurements: Record<string, SpectrumMeasurements> = {};
       channels.forEach((channel, index) => {
         if (channel.visible === false) return;
-        const processor = processorFor(live, channel, fftSize, windowFunction);
+        const entry = processorFor(live, channel, fftSize, windowFunction);
+        const { processor } = entry;
         // Stopped, the analyzer keeps what it last measured. It only reads once more when it
         // has nothing to show.
         if (running || processor.sweeps === 0) {
-          processor.process(getSamples(channel), { averages, maxHold });
+          if (processor.process(getSamples(channel), { averages, maxHold })) entry.sweptAt = time;
         }
         if (processor.sweeps === 0) return;
 
@@ -757,8 +776,9 @@ function Screen({ className, ...props }: SpectrumScreenProps): ReactElement {
         });
       });
 
-      const processor = source ? live.get(source.id)?.processor : undefined;
-      if (!source || !processor || processor.sweeps === 0) {
+      const entry = source ? live.get(source.id) : undefined;
+      const processor = entry?.processor;
+      if (!source || !entry || !processor || processor.sweeps === 0) {
         if (store.get().ready) store.publish(EMPTY_SNAPSHOT, time);
         return;
       }
@@ -798,7 +818,11 @@ function Screen({ className, ...props }: SpectrumScreenProps): ReactElement {
         drawMarkerPoint(ctx, markerX, clamp(toY(tone.level), 0, height));
       }
 
-      if (refresh) store.publish({ ready: true, measurements, peaks: found, marker: tone }, time);
+      if (refresh) {
+        // Stop holds a reading on purpose, so only a running analyzer can lose its source.
+        const ready = !running || time - entry.sweptAt <= STALE_AFTER;
+        store.publish({ ready, measurements, peaks: found, marker: tone }, time);
+      }
     },
     [
       channels,

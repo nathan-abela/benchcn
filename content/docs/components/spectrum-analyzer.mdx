@@ -55,7 +55,7 @@ const ch1 = useRingBuffer(source.store, "ch1", { capacity: 65_536 });
 />;
 ```
 
-The status reads Waiting until a channel holds `fftSize` samples.
+The status reads Waiting until the source channel holds `fftSize` samples, and again when its samples have not changed for two seconds, which is how a source that has stopped looks. A sample that is not a finite number reads as the one before it.
 
 ## Anatomy
 
@@ -134,7 +134,7 @@ Pass `zoomable={false}` for a screen that stays put, ex. on a kiosk. A drag anyw
 
 ### Averaging and max hold
 
-`averages` smooths the noise floor into a line by averaging power over that many sweeps, which is what makes a small tone stand out of the noise. `maxHold` adds a fainter trace that keeps the highest level each bin has reached, for catching a signal that comes and goes.
+`averages` smooths the noise floor into a line by averaging power over that many sweeps, which is what makes a small tone stand out of the noise. A sweep is counted only when the samples have changed, so a source slower than the screen is not averaged with itself. `maxHold` adds a fainter trace that keeps the highest level each bin has reached, for catching a signal that comes and goes.
 
 ```tsx
 <SpectrumAnalyzer channels={channels} averages={16} maxHold />

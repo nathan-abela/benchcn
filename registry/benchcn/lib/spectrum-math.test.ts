@@ -205,6 +205,53 @@ describe("createSpectrumProcessor", () => {
     expect(processor.held[200]).toBeCloseTo(powerToDb(2), 3);
   });
 
+  it("should read a sample that is not a number as the one before it", () => {
+    const clean = tones([{ bin: 200, amplitude: 2 }]);
+    const held = Float64Array.from(clean);
+    held[100] = held[99];
+    const broken = Float64Array.from(clean);
+    broken[100] = Number.NaN;
+    const expected = createSpectrumProcessor(SIZE);
+    expected.process(held);
+    const processor = createSpectrumProcessor(SIZE);
+
+    processor.process(broken);
+
+    expect([...processor.levels]).toEqual([...expected.levels]);
+  });
+
+  it("should recover once a sample that is not a number has left the capture", () => {
+    const processor = createSpectrumProcessor(SIZE);
+    const broken = tones([{ bin: 200, amplitude: 2 }]);
+    broken[100] = Number.POSITIVE_INFINITY;
+    processor.process(broken, { averages: 4, maxHold: true });
+
+    processor.process(tones([{ bin: 300, amplitude: 2 }]), { averages: 4, maxHold: true });
+
+    expect([...processor.power, ...processor.held].every(Number.isFinite)).toBe(true);
+  });
+
+  it("should not sweep the same samples twice", () => {
+    const processor = createSpectrumProcessor(SIZE);
+    const samples = tones([{ bin: 200, amplitude: 2 }]);
+    processor.process(samples);
+
+    const done = processor.process(Float64Array.from(samples));
+
+    expect({ done, sweeps: processor.sweeps }).toEqual({ done: false, sweeps: 1 });
+  });
+
+  it("should sweep the same samples again after a reset", () => {
+    const processor = createSpectrumProcessor(SIZE);
+    const samples = tones([{ bin: 200, amplitude: 2 }]);
+    processor.process(samples);
+    processor.reset();
+
+    const done = processor.process(samples);
+
+    expect(done).toBe(true);
+  });
+
   it("should start again after a reset", () => {
     const processor = createSpectrumProcessor(SIZE);
     processor.process(tones([{ bin: 200, amplitude: 2 }]));

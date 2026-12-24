@@ -71,7 +71,10 @@ export type SpectrogramReading = {
 };
 
 export type SpectrogramSnapshot = {
-  /** False until the signal has handed over enough samples for one FFT. */
+  /**
+   * False until the signal has handed over enough samples for one FFT, and again once it has
+   * gone two seconds without a new sample.
+   */
   ready: boolean;
   /** The strongest tone of the newest row, inside the span. */
   peak: SpectrogramReading | null;
@@ -142,6 +145,8 @@ const WaterfallContext = createContext<WaterfallContextValue | null>(null);
 
 const EMPTY_SNAPSHOT: SpectrogramSnapshot = { ready: false, peak: null, cursor: null };
 const PUBLISH_INTERVAL = 100;
+/** Milliseconds the samples may stay the same before the source counts as stopped. */
+const STALE_AFTER = 2000;
 const DEFAULT_SECONDS = 10;
 const DEFAULT_RANGE = 80;
 const SCREEN_FALLBACK = "oklch(0.17 0.004 80)";
@@ -473,8 +478,9 @@ function Screen({ className, ...props }: WaterfallScreenProps): ReactElement {
       const floor = reference - range;
 
       // A different size, window, sample rate or length of history cannot share rows with the
-      // old one: start again.
-      const acquisitionKey = `${fftSize}:${windowFunction}:${sampleRate}:${rows}`;
+      // old one: start again. The key holds the seconds and not the rows, since a long history
+      // and a longer one can both stop at the most rows there are.
+      const acquisitionKey = `${fftSize}:${windowFunction}:${sampleRate}:${seconds}`;
       if (acquisition.current?.key !== acquisitionKey) {
         acquisition.current = {
           key: acquisitionKey,
@@ -567,9 +573,12 @@ function Screen({ className, ...props }: WaterfallScreenProps): ReactElement {
           level: levels ? levelAt(levels, frequency / resolution) : null,
         };
       }
+      // Stop holds a picture on purpose, so only a running waterfall can lose its source. A row
+      // that takes longer than the limit to come due is not a stopped source.
+      const swept = acquisition.current.lastRow ?? Number.NEGATIVE_INFINITY;
       store.publish(
         {
-          ready: true,
+          ready: !running || time - swept <= Math.max(STALE_AFTER, interval * 2),
           peak: strongestTone(processor, windowFunction, resolution, span),
           cursor: reading,
         },

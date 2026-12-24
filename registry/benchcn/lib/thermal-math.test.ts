@@ -6,6 +6,7 @@ import {
   cellIndex,
   cellOf,
   colorRange,
+  copyFrame,
   frameStats,
   moveCell,
   orientFrame,
@@ -15,6 +16,25 @@ import {
 } from "./thermal-math";
 
 const NO_READING = Number.NaN;
+
+describe("copyFrame", () => {
+  it("should leave a cell JSON sent as null without a reading", () => {
+    const out = new Float32Array(3);
+
+    copyFrame([21, null, 23], 3, out);
+
+    expect([...out]).toEqual([21, NO_READING, 23]);
+  });
+
+  it("should say when a frame differs from the one before", () => {
+    const out = new Float32Array(2);
+    copyFrame([21.5, null], 2, out);
+
+    const changed = [copyFrame([21.5, null], 2, out), copyFrame([21.5, 22], 2, out)];
+
+    expect(changed).toEqual([false, true]);
+  });
+});
 
 describe("frameStats", () => {
   it("should find the coldest and the hottest value", () => {

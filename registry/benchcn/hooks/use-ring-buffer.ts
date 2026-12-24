@@ -3,7 +3,7 @@
 // strip charts can read every frame without going through React state.
 import { useEffect, useRef, useState } from "react";
 
-import { RingBuffer } from "@/registry/benchcn/lib/ring-buffer";
+import { createRateEstimator, RingBuffer } from "@/registry/benchcn/lib/ring-buffer";
 import type { SourceStore } from "@/registry/benchcn/lib/source-store";
 import { createClockMapper, isSample } from "@/registry/benchcn/lib/wire";
 
@@ -20,8 +20,49 @@ export type RingBufferHandle = {
   revision: number;
 };
 
+type ChannelStore = Pick<SourceStore, "onBlock" | "subscribe" | "getSnapshot">;
+
+/**
+ * Feeds one channel of a store into `buffer` and calls `onData` with the sample rate each time
+ * something is added. Returns a function that stops it.
+ */
+export function collectChannel(
+  store: ChannelStore,
+  channel: string,
+  buffer: RingBuffer,
+  onData: (sampleRate: number) => void,
+  now: () => number = () => Date.now(),
+): () => void {
+  const clock = createClockMapper(now);
+  const spacing = createRateEstimator();
+
+  const offBlock = store.onBlock((block) => {
+    if (block.ch !== channel) return;
+    buffer.pushBlock(clock(block.t), block.vs, block.sr);
+    onData(block.sr);
+  });
+
+  // The store keeps one message per channel and swaps it for each new one, so a different object
+  // is a new sample. Timestamps cannot tell: a device may send none, or only whole seconds.
+  let last = store.getSnapshot().readings[channel];
+  const offSample = store.subscribe(() => {
+    const sample = store.getSnapshot().readings[channel];
+    if (sample === last) return;
+    last = sample;
+    if (!sample || !isSample(sample) || typeof sample.v !== "number") return;
+    const time = clock(sample.t);
+    buffer.push(time, sample.v);
+    onData(spacing.push(time));
+  });
+
+  return () => {
+    offBlock();
+    offSample();
+  };
+}
+
 export function useRingBuffer(
-  store: Pick<SourceStore, "onBlock" | "subscribe" | "getSnapshot"> | null,
+  store: ChannelStore | null,
   channel: string,
   { capacity = 65_536, precision = "f32" }: UseRingBufferOptions = {},
 ): RingBufferHandle {
@@ -33,8 +74,6 @@ export function useRingBuffer(
 
   useEffect(() => {
     if (!store) return;
-    const clock = createClockMapper(() => Date.now());
-    let lastSampleTime: number | null = null;
     const bump = () => {
       if (pending.current) return;
       pending.current = requestAnimationFrame(() => {
@@ -43,35 +82,22 @@ export function useRingBuffer(
         setSampleRate(rate.current);
       });
     };
-
-    const offBlock = store.onBlock((block) => {
-      if (block.ch !== channel) return;
-      rate.current = block.sr;
-      buffer.pushBlock(clock(block.t), block.vs, block.sr);
+    // What the buffer holds belongs to the store and channel it came from.
+    if (!buffer.isEmpty || rate.current !== 0) {
+      buffer.clear();
+      rate.current = 0;
       bump();
-    });
-
-    let seen = store.getSnapshot().received;
-    const offSample = store.subscribe(() => {
-      const snapshot = store.getSnapshot();
-      if (snapshot.received === seen) return;
-      seen = snapshot.received;
-      const sample = snapshot.readings[channel];
-      if (!sample || !isSample(sample) || typeof sample.v !== "number") return;
-      const time = clock(sample.t);
-      if (time === lastSampleTime) return;
-      if (lastSampleTime !== null && time > lastSampleTime) {
-        rate.current = 1000 / (time - lastSampleTime);
-      }
-      lastSampleTime = time;
-      buffer.push(time, sample.v);
+    }
+    const stop = collectChannel(store, channel, buffer, (next) => {
+      rate.current = next;
       bump();
     });
 
     return () => {
-      offBlock();
-      offSample();
+      stop();
+      // Clearing the id matters: a cancelled frame left in the ref would block every later bump.
       if (pending.current) cancelAnimationFrame(pending.current);
+      pending.current = 0;
     };
   }, [store, channel, buffer]);
 
