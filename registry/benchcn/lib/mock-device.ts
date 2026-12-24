@@ -61,6 +61,11 @@ export type MockDevice = {
    * Pass the time of the last call as `from` and no frame is missed or sent twice.
    */
   canFrames(from: number, to: number): CanFrame[];
+  /**
+   * The addresses that acknowledge a scan of the I2C bus at `t` (ms). The part at 0x40 has a loose
+   * wire: it answers in the second half of every ten seconds.
+   */
+  i2cScan(t: number): { found: number[] };
 };
 
 const TAU = Math.PI * 2;
@@ -740,6 +745,10 @@ export function createMockDevice(options: MockDeviceOptions = {}): MockDevice {
         }
       }
       return frames.sort((a, b) => a.time - b.time);
+    },
+    i2cScan(t) {
+      const loosePartAnswers = t % 10_000 >= 5000;
+      return { found: loosePartAnswers ? [0x3c, 0x40, 0x57, 0x77] : [0x3c, 0x57, 0x77] };
     },
   };
 }

@@ -33,6 +33,7 @@ const COMPONENTS = [
   "led-bar",
   "serial-console",
   "can-monitor",
+  "i2c-scanner",
   "pinout-header",
   "bitfield-diagram",
   "timing-diagram",

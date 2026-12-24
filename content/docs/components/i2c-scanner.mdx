@@ -1,0 +1,163 @@
+---
+title: I2C scanner
+description: I2C address scan checked against the parts you wired, with a map of all 128 addresses and a row for each part that answered, went missing, answered at another address or was not expected. Reads the output of i2cdetect and of the Arduino i2c_scanner sketch.
+---
+
+<ComponentPreview name="i2c-scanner" />
+
+The mock bus has three typical faults. The BME280 is strapped to 0x77 while the code expects 0x76, something nobody listed answers at 0x57, and the INA219 has a loose wire, so it comes and goes. Press Scan a few times to catch it.
+
+## Installation
+
+<InstallTabs item="i2c-scanner" />
+
+## Usage
+
+Pass the newest scan and the parts you wired.
+
+```tsx
+import { useMemo, useState } from "react";
+
+import { type I2cScan, I2cScanner } from "@/components/ui/i2c-scanner";
+import { createMockDevice } from "@/lib/mock-device";
+
+const DEVICES = [
+  { name: "SSD1306 display", address: 0x3c, alternates: [0x3d] },
+  { name: "BME280 climate", address: 0x76, alternates: [0x77] },
+];
+
+export function Bus() {
+  const device = useMemo(() => createMockDevice(), []);
+  const [scan, setScan] = useState<I2cScan | null>(null);
+
+  return (
+    <I2cScanner scan={scan} devices={DEVICES} onScan={() => setScan(device.i2cScan(Date.now()))} />
+  );
+}
+```
+
+Addresses are 7-bit, as `Wire.beginTransmission` and `i2cdetect` use them. Some datasheets and boards print the 8-bit form with the read/write bit on the end, ex. 0x78 for a display at 0x3C. An expected address above 0x7F throws, and the message names the 7-bit one.
+
+### From an Arduino
+
+The `i2c_scanner` sketch in the Arduino IDE, under File, Examples, Wire, works as it is. It prints plain text, a source keeps plain text as log lines, and `parseI2cScan` finds the newest complete scan in them. The sketch scans again every five seconds, so there is no Scan button to wire up.
+
+```tsx
+import { useMemo } from "react";
+
+import { I2cScanner } from "@/components/ui/i2c-scanner";
+import { useSerialSource } from "@/hooks/use-serial-source";
+import { parseI2cScan } from "@/lib/i2c-scan";
+
+export function Bus() {
+  // The same speed as Serial.begin() in the sketch.
+  const serial = useSerialSource({ baudRate: 9600 });
+  const scan = useMemo(
+    () => parseI2cScan(serial.logs.map((line) => line.log).join("\n")),
+    [serial.logs],
+  );
+
+  return (
+    <>
+      <button onClick={() => serial.connect()}>Connect</button>
+      <I2cScanner scan={scan} devices={DEVICES} />
+    </>
+  );
+}
+```
+
+### From a Raspberry Pi
+
+`parseI2cScan` also reads the table `i2cdetect -y 1` prints. Return that text from an endpoint of your own.
+
+```tsx
+const [scan, setScan] = useState<I2cScan | null>(null);
+const [scanning, setScanning] = useState(false);
+
+const startScan = async () => {
+  setScanning(true);
+  try {
+    const response = await fetch("/api/i2c");
+    setScan(parseI2cScan(await response.text()));
+  } finally {
+    setScanning(false);
+  }
+};
+
+<I2cScanner scan={scan} devices={DEVICES} scanning={scanning} onScan={startScan} />;
+```
+
+### From your own firmware
+
+A scan is a list of numbers, so there is nothing to parse if you send one.
+
+```tsx
+<I2cScanner scan={{ found: [0x3c, 0x76] }} devices={DEVICES} />
+```
+
+## Props
+
+<PropsTable of="i2c-scanner" />
+
+### Scan
+
+<PropsTable of="i2c-scan" />
+
+### Device
+
+<PropsTable of="i2c-device" />
+
+## What each status means
+
+| Status             | Meaning                                                                                                      |
+| ------------------ | ------------------------------------------------------------------------------------------------------------ |
+| Found              | The address acknowledged. A scan cannot tell which part did, only that one is there.                         |
+| Answers at 0x77    | The expected address was silent, and one of the part's `alternates` that no other part is listed at was not. |
+| No answer          | The address was tried and nothing acknowledged. Check power, SDA and SCL.                                    |
+| Not expected       | Something acknowledged that is not in `devices`.                                                             |
+| Same address       | Two parts in `devices` have one address. Strap one of them to another, or give it a bus of its own.          |
+| In use by a driver | `i2cdetect` printed `UU`: a kernel driver holds the address, so it was not probed.                           |
+| Bus error          | The bus failed at this address with something other than a missing acknowledge.                              |
+| Not scanned        | The scan did not try this address, so it says nothing about the part.                                        |
+
+When every address answers, the scanner says SDA is probably held low instead of listing 112 parts. An acknowledge is SDA pulled low, so a bus that never lets it rise reads as an answer everywhere. The parts you listed then read Cannot tell.
+
+In the map, a dot is an address that was tried without an answer. The first and last eight addresses have no background, because the I2C specification reserves them ([NXP UM10204](https://www.nxp.com/docs/en/user-guide/UM10204.pdf), section 3.1.12). A part that answers there is listed with what the address is reserved for.
+
+## Examples
+
+### Without a parts list
+
+Leave out `devices` to see what is on an unknown bus. Every answer then reads as found.
+
+```tsx
+<I2cScanner scan={scan} />
+```
+
+### The comparison alone
+
+`compareI2cScan` returns the same rows as data, ex. to fail a bench test when a part is missing.
+
+```ts
+import { compareI2cScan } from "@/lib/i2c-scan";
+
+const { missing, rows } = compareI2cScan(scan, DEVICES);
+```
+
+## Theming
+
+Answers use `--foreground` and stay neutral. `--warning` marks a part at another address, `--destructive` marks one that is missing, clashes or failed.
+
+## Accessibility
+
+- The map is hidden from screen readers. The table beside it holds the same facts in words, so nothing rests on colour.
+- The outcome of a scan, ex. "3 answered, 1 missing", is announced politely when `scanning` ends or the counts change.
+- Scan is a regular button. It keeps the focus while a scan runs.
+- Nothing moves, so reduced motion changes nothing.
+
+## Ask your agent
+
+<AgentPrompt item="i2c-scanner">
+  List the parts I wired in `devices` with 7-bit addresses from their datasheets, and put the
+  addresses each part can be strapped to in `alternates`.
+</AgentPrompt>

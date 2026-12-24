@@ -102,7 +102,7 @@ export const registry: RegistryItem[] = [
     type: "registry:lib",
     title: "Mock device",
     description:
-      "Deterministic simulated bench device: slow sensors, roll and pitch from an inertial sensor, waveform channels, a thermal array, a small CAN bus, I2C traffic, a relay with acknowledgement latency and occasional faults. Powers every demo.",
+      "Deterministic simulated bench device: slow sensors, roll and pitch from an inertial sensor, waveform channels, a thermal array, a small CAN bus, I2C traffic and an address scan, a relay with acknowledgement latency and occasional faults. Powers every demo.",
     files: [{ path: "registry/benchcn/lib/mock-device.ts", type: "registry:lib" }],
     registryDependencies: [`${ns}/wire`, `${ns}/can`],
     categories: ["data"],
@@ -755,6 +755,20 @@ export const registry: RegistryItem[] = [
     ],
     categories: ["comms"],
     docs: docsUrl("components/can-monitor"),
+  },
+  {
+    name: "i2c-scanner",
+    type: "registry:ui",
+    title: "I2C scanner",
+    description:
+      "I2C address scan checked against the parts you wired: a map of all 128 addresses, a row for each part that answered, went missing, answered at another address it can be strapped to, or was not expected, address clashes, a stuck bus, and a parser for i2cdetect and Arduino i2c_scanner output.",
+    files: [
+      { path: "registry/benchcn/ui/i2c-scanner/i2c-scanner.tsx", type: "registry:ui" },
+      { path: "registry/benchcn/lib/i2c-scan.ts", type: "registry:lib" },
+    ],
+    registryDependencies: ["button", `${ns}/tokens`, `${ns}/instrument`],
+    categories: ["comms"],
+    docs: docsUrl("components/i2c-scanner"),
   },
   {
     name: "boards",

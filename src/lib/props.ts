@@ -262,6 +262,54 @@ export const props: Record<string, PropsDoc> = {
     height: { type: "number | string", description: "Height of the log area.", default: "240" },
     disabled: { type: "boolean", description: "Disables the input.", default: "false" },
   },
+  "i2c-scanner": {
+    scan: {
+      type: "I2cScan | null",
+      description: "The newest scan. Leave it out until there is one.",
+    },
+    devices: {
+      type: "I2cDevice[]",
+      description:
+        "The parts you wired. Without it every answer reads as found, and nothing can be missing.",
+      default: "[]",
+    },
+    onScan: {
+      type: "() => void",
+      description: "Shows the Scan button. Start a scan here and pass its result as `scan`.",
+    },
+    scanning: {
+      type: "boolean",
+      description: "A scan is running. Disables the button, the last scan stays up.",
+      default: "false",
+    },
+    title: { type: "ReactNode", description: "", default: '"I2C bus"' },
+  },
+  "i2c-scan": {
+    found: { type: "number[]", description: "Addresses that acknowledged.", required: true },
+    inUse: { type: "number[]", description: "Addresses a kernel driver holds." },
+    errors: {
+      type: "number[]",
+      description:
+        "Addresses where the bus failed with something other than a missing acknowledge.",
+    },
+    probed: {
+      type: "number[]",
+      description: "Addresses the scan tried. A part outside them reads as not scanned.",
+      default: "0x08 to 0x77",
+    },
+  },
+  "i2c-device": {
+    name: { type: "string", description: "What the row calls it.", required: true },
+    address: {
+      type: "number",
+      description: "The 7-bit address your code talks to.",
+      required: true,
+    },
+    alternates: {
+      type: "number[]",
+      description: "Other addresses the part can be strapped to.",
+    },
+  },
   "can-monitor": {
     bus: {
       type: "CanBus",

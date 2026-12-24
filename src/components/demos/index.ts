@@ -13,6 +13,7 @@ import compassSource from "./compass-demo.tsx?raw";
 import connectionStatusSource from "./connection-status-demo.tsx?raw";
 import dPadSource from "./d-pad-demo.tsx?raw";
 import emergencyStopSource from "./emergency-stop-demo.tsx?raw";
+import i2cScannerSource from "./i2c-scanner-demo.tsx?raw";
 import joystickSource from "./joystick-demo.tsx?raw";
 import ledBarSource from "./led-bar-demo.tsx?raw";
 import ledMatrixSource from "./led-matrix-demo.tsx?raw";
@@ -318,6 +319,13 @@ export const demos: Record<string, Demo> = {
     ),
     source: canMonitorSource,
     placeholder: { base: 426, sm: 386, md: 426, lg: 386 },
+  },
+  "i2c-scanner": {
+    component: lazy(() =>
+      import("./i2c-scanner-demo").then((m) => ({ default: m.I2cScannerDemo })),
+    ),
+    source: i2cScannerSource,
+    placeholder: { base: 388, sm: 458, md: 441, lg: 220, xl: 213 },
   },
   "serial-console": {
     component: lazy(() =>

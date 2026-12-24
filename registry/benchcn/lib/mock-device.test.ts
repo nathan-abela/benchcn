@@ -356,6 +356,16 @@ describe("createMockDevice", () => {
     });
   });
 
+  describe("i2cScan", () => {
+    it("loses the part on the loose wire for half of every ten seconds", () => {
+      const dev = createMockDevice();
+
+      const answers = [0, 5000, 10_000].map((t) => dev.i2cScan(t).found.includes(0x40));
+
+      expect(answers).toEqual([false, true, false]);
+    });
+  });
+
   describe("canFrames", () => {
     it("should send the fastest identifier a hundred times a second", () => {
       const { dev } = device();

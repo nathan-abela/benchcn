@@ -93,3 +93,9 @@ It also listens to a small CAN bus, made up to look like a machine: wheel speeds
 ```ts
 const frames = device.canFrames(last, Date.now());
 ```
+
+Three or four parts answer on its I2C bus: 0x3C, 0x57 and 0x77 always, and 0x40 in the second half of every ten seconds, as a part with a loose wire would. Pass the result to an [I2C scanner](/docs/components/i2c-scanner).
+
+```ts
+const scan = device.i2cScan(Date.now());
+```

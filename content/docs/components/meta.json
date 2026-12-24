@@ -38,6 +38,7 @@
     "strip-chart",
     "---Comms---",
     "can-monitor",
+    "i2c-scanner",
     "serial-console",
     "---Boards and docs---",
     "bitfield-diagram",
