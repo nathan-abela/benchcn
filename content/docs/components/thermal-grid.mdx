@@ -155,7 +155,7 @@ The canvas is decorative. A visually hidden sentence next to it gives the size o
 | Home or End on the cursor    | Send it to the first or the last column of its row     |
 | Escape on the cursor         | Removes it, and the readout follows the hottest cell   |
 
-The cursor is a focusable slider that announces its cell and reading, for example "Cursor, Row 3, column 5, 27.4 °C". Rows and columns are counted from 1 at the top left. Focus moves to it on a click, so the arrow keys can finish the job. On a touch screen a tap places it, and vertical swipes over the picture still scroll the page.
+The cursor is a focusable slider that announces its cell, for example "Cursor, Row 3, column 5". The temperature is not in the announcement, because a number that moves ten times a second would be read without end. It is in `Thermal.Cursor` as text. Rows and columns are counted from 1 at the top left. Focus moves to it on a click, so the arrow keys can finish the job. On a touch screen a tap places it, and vertical swipes over the picture still scroll the page.
 
 Under `prefers-reduced-motion` the picture is redrawn four times a second.
 

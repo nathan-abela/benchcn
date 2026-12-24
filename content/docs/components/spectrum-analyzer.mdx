@@ -122,7 +122,7 @@ Past roughly 60 dB of signal to noise, a tone between two bins starts to be limi
 
 ### Zooming in
 
-A drag across the screen zooms into that band, and a double-click shows the full span again. `Spectrum.Zoom` is the same from the keyboard: Zoom out, Zoom in and Full span buttons that zoom about the marker when there is one. `minFrequency` and `maxFrequency` are as far as the screen zooms out, and 16 bins are as far as it zooms in.
+A drag across the screen zooms into that band, and a double-click shows the full span again. `Spectrum.Zoom` is the same from the keyboard: Zoom out and Zoom in, two buttons that move the view half a screen towards lower or higher frequencies, and Full span. With those five any band a drag can reach is in reach. The zoom buttons work about the marker when there is one, and about the middle of the screen when the marker is off. `minFrequency` and `maxFrequency` are as far as the screen zooms out, and 16 bins are as far as it zooms in.
 
 The measurements always read the whole spectrum, so THD, SNR and the distance to the carrier do not change with the view. The peak table lists the peaks on the screen.
 
@@ -191,6 +191,7 @@ The canvas is decorative. A visually hidden sentence next to it names the strong
 | Drag across the screen    | Zooms into that band                             |
 | Double-click the screen   | Shows the full span                              |
 | Zoom out, Zoom in, Full   | The same as buttons, zooming about the marker    |
+| Pan buttons               | Move the view half a screen lower or higher      |
 | Click on the screen       | Places the marker when `marker="manual"`         |
 | Drag the marker           | Moves it                                         |
 | Arrow keys on the marker  | Move it half a percent of the screen width       |
@@ -198,9 +199,11 @@ The canvas is decorative. A visually hidden sentence next to it names the strong
 | Home or End on the marker | Send it to the edge of the span                  |
 | Enter on the marker       | Returns it to the highest peak, which it follows |
 
-The manual marker is a focusable slider that announces its reading, for example "Marker, 3.00 kHz, -6.1 dBV". Focus moves to it when a click or a drag ends, so the arrow keys can finish the job. On a touch screen its handle is 44 px wide, and vertical swipes over the screen still scroll the page.
+The manual marker is a focusable slider that announces where it stands, for example "Marker, 3.00 kHz". Its level is not in the announcement, because a number that moves ten times a second would be read without end. It is in `Spectrum.Marker` as text. Focus moves to it when a click or a drag ends, so the arrow keys can finish the job. On a touch screen its handle is 44 px wide, and vertical swipes over the screen still scroll the page.
 
-A zoom button that reaches its limit keeps the focus and is announced as unavailable.
+A zoom or pan button that reaches its limit keeps the focus and is announced as unavailable. Each press announces the new span once, for example "Span 2.00 kHz to 6.00 kHz".
+
+Each channel has a line style as well as a colour, shown in the legend: the first is solid, the second dashed, the third dotted. The marker shows the system focus outline in forced colours.
 
 Nothing on the screen is animated. Under `prefers-reduced-motion` it redraws four times a second.
 

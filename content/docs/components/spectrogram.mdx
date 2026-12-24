@@ -158,7 +158,7 @@ The canvas is decorative. A visually hidden sentence next to it names the strong
 
 On a vertical screen Left and Right move the cursor in frequency and Up and Down in time. On a horizontal one they swap.
 
-The cursor is a focusable slider that announces its reading, for example "Cursor, 3.00 kHz, 2.40 s ago, -42.1 dBV". Focus moves to it on a click, so the arrow keys can finish the job. On a touch screen a tap places it, and vertical swipes over the screen still scroll the page.
+The cursor is a focusable slider that announces where it stands, for example "Cursor, 3.00 kHz, 2.40 s ago". Its level is not in the announcement, because a number that moves ten times a second would be read without end. It is in `Waterfall.Cursor` as text. Focus moves to it on a click, so the arrow keys can finish the job. On a touch screen a tap places it, and vertical swipes over the screen still scroll the page.
 
 Under `prefers-reduced-motion` the waterfall moves four times a second.
 

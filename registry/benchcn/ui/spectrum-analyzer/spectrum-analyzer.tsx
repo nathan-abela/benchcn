@@ -50,6 +50,7 @@ import {
   measureSpectrum,
   nearestPowerOfTwo,
   noiseBandwidth,
+  panSpan,
   powerToDb,
   resolveSpan,
   type SpectrumMeasurements,
@@ -185,6 +186,8 @@ const MARKER_STEP = 0.005;
 /** The closest the screen zooms in. Fewer bins than this and the trace is a few straight lines. */
 const MIN_BINS_ON_SCREEN = 16;
 const ZOOM_STEP = 2;
+/** One press of a pan button, as a share of the screen, so each view keeps half of the last. */
+const PAN_STEP = 0.5;
 /** Pixels a press must travel before it is a drag, so a click still places the marker. */
 const DRAG_THRESHOLD = 4;
 const MARKER_KEYS: Record<string, 1 | -1> = {
@@ -231,6 +234,16 @@ function createSnapshotStore(): SnapshotStore {
 
 function getSamples(channel: SpectrumChannel): ArrayLike<number> {
   return typeof channel.data === "function" ? channel.data() : channel.data;
+}
+
+/**
+ * A line style for each channel beside its hue, so two traces can be told apart without colour.
+ * The first stays solid.
+ */
+const CHANNEL_DASHES: number[][] = [[], [6, 3], [2, 3], [8, 3, 2, 3]];
+
+function channelDash(index: number): number[] {
+  return CHANNEL_DASHES[index % CHANNEL_DASHES.length];
 }
 
 function channelColor(channel: SpectrumChannel, index: number): string {
@@ -461,6 +474,7 @@ function drawTrace(
   ctx: CanvasRenderingContext2D,
   line: Path2D,
   color: string,
+  dash: number[],
   edges: { left: number; right: number; bottom: number },
 ): void {
   const area = new Path2D(line);
@@ -481,12 +495,19 @@ function drawTrace(
   ctx.globalCompositeOperation = "source-over";
   ctx.globalAlpha = 1;
   ctx.lineWidth = 1.4;
+  ctx.setLineDash(dash);
   ctx.stroke(line);
   ctx.restore();
 }
 
-function drawHeldTrace(ctx: CanvasRenderingContext2D, line: Path2D, color: string): void {
+function drawHeldTrace(
+  ctx: CanvasRenderingContext2D,
+  line: Path2D,
+  color: string,
+  dash: number[],
+): void {
   ctx.save();
+  ctx.setLineDash(dash);
   ctx.lineJoin = "round";
   ctx.strokeStyle = color;
   ctx.globalAlpha = 0.45;
@@ -663,15 +684,13 @@ function MarkerLine({ ref }: { ref: RefObject<HTMLDivElement | null> }): ReactEl
       aria-valuemin={Math.round(span.min)}
       aria-valuemax={Math.round(span.max)}
       aria-valuenow={Math.round(frequency)}
-      aria-valuetext={
-        tone
-          ? `${formatSi(frequency, "Hz")}, ${formatLevel(tone.level, source?.unit)}`
-          : formatSi(frequency, "Hz")
-      }
+      // Where it stands and not what it reads there: a level that moves ten times a second
+      // would have a screen reader talk for as long as the marker has the focus.
+      aria-valuetext={formatSi(frequency, "Hz")}
       // The line is its own handle: a press on it drags the marker, a press beside it does not.
       className={cn(
         className,
-        "pointer-events-auto cursor-ew-resize outline-none pointer-coarse:w-11",
+        "pointer-events-auto cursor-ew-resize focus-visible:outline-hidden pointer-coarse:w-11",
       )}
       style={style}
       onKeyDown={onKeyDown}
@@ -766,10 +785,11 @@ function Screen({ className, ...props }: SpectrumScreenProps): ReactElement {
         const to = Math.min(processor.bins - 1, Math.ceil(span.max / resolution));
         const binToX = (bin: number) => toX(bin * resolution);
         const color = resolveCssColor(styles, channelColor(channel, index));
+        const dash = channelDash(index);
         if (maxHold) {
-          drawHeldTrace(ctx, tracePath(processor.held, from, to, binToX, toY, height), color);
+          drawHeldTrace(ctx, tracePath(processor.held, from, to, binToX, toY, height), color, dash);
         }
-        drawTrace(ctx, tracePath(processor.levels, from, to, binToX, toY, height), color, {
+        drawTrace(ctx, tracePath(processor.levels, from, to, binToX, toY, height), color, dash, {
           left: Math.floor(binToX(from)) + 0.5,
           right: Math.floor(binToX(to)) + 0.5,
           bottom: height,
@@ -1013,11 +1033,17 @@ function Readout({ className, ...props }: SpectrumReadoutProps): ReactElement {
     >
       {channels.map((channel, index) => (
         <span key={channel.id} className="inline-flex items-center gap-1.5">
-          <span
-            aria-hidden
-            className="size-2 rounded-[2px]"
-            style={{ background: channelColor(channel, index) }}
-          />
+          <svg aria-hidden width="14" height="8" className="shrink-0">
+            <line
+              x1="0"
+              y1="4"
+              x2="14"
+              y2="4"
+              stroke={channelColor(channel, index)}
+              strokeWidth="2"
+              strokeDasharray={channelDash(index).join(" ") || undefined}
+            />
+          </svg>
           <span className="text-muted-foreground">{channel.label ?? `CH${index + 1}`}</span>
         </span>
       ))}
@@ -1216,15 +1242,23 @@ export type SpectrumZoomProps = ComponentProps<"div">;
 
 function Zoom({ className, ...props }: SpectrumZoomProps): ReactElement | null {
   const { source, fftSize, frequencyScale, span, limits, setSpan, zoomable, store } = useSpectrum();
+  // The span is only said once a button here has changed it, not when the analyzer mounts.
+  const [used, setUsed] = useState(false);
   if (!zoomable) return null;
   const zoomed = span !== limits;
+  const slack = (span.max - span.min) * 1e-6;
+  const change = (next: FrequencySpan | null) => {
+    setUsed(true);
+    setSpan(next);
+  };
   const narrowest = narrowestSpan(source?.sampleRate ?? 1, fftSize);
   // About the marker when there is one, so what is being read stays where it is on the screen.
   const zoomBy = (factor: number) => {
     const middle = fractionToFrequency(0.5, span.min, span.max, frequencyScale);
     const anchor = store.get().marker?.frequency ?? middle;
-    setSpan(zoomSpan(span, factor, anchor, frequencyScale));
+    change(zoomSpan(span, factor, anchor, frequencyScale));
   };
+  const panBy = (fraction: number) => change(panSpan(span, limits, fraction, frequencyScale));
 
   return (
     <div
@@ -1256,15 +1290,40 @@ function Zoom({ className, ...props }: SpectrumZoomProps): ReactElement | null {
       </Button>
       <Button
         variant="outline"
+        size="icon-xs"
+        aria-label="Pan to lower frequencies"
+        disabled={span.min - limits.min <= slack}
+        focusableWhenDisabled
+        className={cn(FOCUSABLE_DISABLED, TOUCH_TARGET)}
+        onClick={() => panBy(-PAN_STEP)}
+      >
+        ‹
+      </Button>
+      <Button
+        variant="outline"
+        size="icon-xs"
+        aria-label="Pan to higher frequencies"
+        disabled={limits.max - span.max <= slack}
+        focusableWhenDisabled
+        className={cn(FOCUSABLE_DISABLED, TOUCH_TARGET)}
+        onClick={() => panBy(PAN_STEP)}
+      >
+        ›
+      </Button>
+      <Button
+        variant="outline"
         size="xs"
         aria-label="Full span"
         disabled={!zoomed}
         focusableWhenDisabled
         className={cn(FOCUSABLE_DISABLED, TOUCH_TARGET)}
-        onClick={() => setSpan(null)}
+        onClick={() => change(null)}
       >
         Full
       </Button>
+      <output className="sr-only">
+        {used ? `Span ${formatSi(span.min, "Hz")} to ${formatSi(span.max, "Hz")}` : ""}
+      </output>
     </div>
   );
 }
@@ -1287,7 +1346,8 @@ export function SpectrumAnalyzer({
     <Root className={cn(INSTRUMENT_FRAME, className)} {...props}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <InstrumentLabel>{title}</InstrumentLabel>
-        <div className="flex items-center gap-3">
+        {/* Five buttons at touch spacing do not fit beside the status on a narrow phone. */}
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
           <Status />
           <Zoom />
         </div>

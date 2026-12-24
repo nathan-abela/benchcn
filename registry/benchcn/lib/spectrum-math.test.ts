@@ -15,6 +15,7 @@ import {
   measureSpectrum,
   nearestPowerOfTwo,
   noiseBandwidth,
+  panSpan,
   powerToDb,
   resolveSpan,
   type WindowFunction,
@@ -508,6 +509,43 @@ describe("zoomSpan", () => {
     const span = zoomSpan({ min: 1000, max: 2000 }, 0.5, 9000, "linear");
 
     expect(span).toEqual({ min: 1500, max: 2000 });
+  });
+});
+
+describe("panSpan", () => {
+  const LIMITS = { min: 0, max: 25_000 };
+
+  it("should slide a linear span by a share of its width", () => {
+    const span = panSpan({ min: 4000, max: 8000 }, LIMITS, 0.5, "linear");
+
+    expect(span).toEqual({ min: 6000, max: 10_000 });
+  });
+
+  it("should slide towards the low end for a negative share", () => {
+    const span = panSpan({ min: 4000, max: 8000 }, LIMITS, -0.5, "linear");
+
+    expect(span).toEqual({ min: 2000, max: 6000 });
+  });
+
+  it("should stop at the low limit and keep its width", () => {
+    const span = panSpan({ min: 1000, max: 5000 }, LIMITS, -0.5, "linear");
+
+    expect(span).toEqual({ min: 0, max: 4000 });
+  });
+
+  it("should stop at the high limit and keep its width", () => {
+    const span = panSpan({ min: 20_000, max: 24_000 }, LIMITS, 0.5, "linear");
+
+    expect([span.min, span.max]).toEqual([expect.closeTo(21_000, 6), expect.closeTo(25_000, 6)]);
+  });
+
+  it("should keep the same ratio from end to end on a log axis", () => {
+    const span = panSpan({ min: 100, max: 1000 }, { min: 10, max: 20_000 }, 0.5, "log");
+
+    expect([span.min, span.max / span.min]).toEqual([
+      expect.closeTo(100 * Math.sqrt(10), 6),
+      expect.closeTo(10, 6),
+    ]);
   });
 });
 

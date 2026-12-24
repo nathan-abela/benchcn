@@ -465,6 +465,9 @@ function Screen({ className, style, ...props }: ThermalScreenProps): ReactElemen
       // `dark` because the screen is emissive in both themes.
       className={cn(
         "dark has-focus-visible:ring-ring/50 relative isolate w-full overflow-hidden rounded-lg border border-black/40 bg-[var(--scope-screen,oklch(0.17_0.004_80))] shadow-[inset_0_0_0_1px_rgb(255_255_255/0.04),inset_0_2px_12px_rgb(0_0_0/0.5)] has-focus-visible:ring-[3px]",
+        // A ring is a shadow, and forced colours drop shadows. The outline goes on the screen,
+        // which would clip one drawn round the cursor inside it.
+        "forced-colors:has-focus-visible:outline-2 forced-colors:has-focus-visible:outline-offset-2",
         className,
       )}
       // Square cells: the screen takes the shape of the grid.
@@ -483,11 +486,9 @@ function Screen({ className, style, ...props }: ThermalScreenProps): ReactElemen
         aria-valuemin={1}
         aria-valuemax={cells}
         aria-valuenow={cellIndex(cursor ?? middle, columns) + 1}
-        aria-valuetext={
-          snapshot.cursor
-            ? `${cellName(snapshot.cursor)}, ${formatValue(snapshot.cursor.value, unit)}`
-            : "Not placed"
-        }
+        // Where it stands and not what it reads there: a value that moves ten times a second
+        // would have a screen reader talk for as long as the cursor has the focus.
+        aria-valuetext={snapshot.cursor ? cellName(snapshot.cursor) : "Not placed"}
         // Horizontal drags belong to the cursor. Vertical ones still scroll the page on a phone.
         className="absolute inset-0 cursor-crosshair touch-pan-y outline-none select-none"
         onPointerDown={onPointerDown}

@@ -11,6 +11,7 @@ import {
   type ReactElement,
   type ReactNode,
   use,
+  useCallback,
   useEffect,
   useLayoutEffect,
   useMemo,
@@ -148,6 +149,12 @@ function Root({
   const [filter, setFilter] = useState(defaultFilter);
   // Only what a control did is announced. The frames themselves never are, they would not stop.
   const [announcement, setAnnouncement] = useState("");
+  // The same words twice in a row leave the live region as it was, and nothing is said. A
+  // no-break space on the end makes the second time new.
+  const announce = useCallback(
+    (text: string) => setAnnouncement((last) => (last === text ? `${text}\u00a0` : text)),
+    [],
+  );
   const interval = useReducedMotion() ? REDUCED_MOTION_INTERVAL : REFRESH_INTERVAL;
 
   useEffect(() => {
@@ -172,7 +179,7 @@ function Root({
         setFilter(next);
         const total = snapshot.identifiers.length;
         const left = snapshot.identifiers.filter(createCanFilter(next, names)).length;
-        setAnnouncement(
+        announce(
           next.trim() === ""
             ? `Filter off, ${plural(total, "identifier")}`
             : `${left} of ${plural(total, "identifier")} shown`,
@@ -184,7 +191,7 @@ function Root({
         if (!paused) store.refresh();
         const held = store.get();
         setPaused(!paused);
-        setAnnouncement(
+        announce(
           paused
             ? "Resumed"
             : `Paused at ${plural(held.identifiers.length, "identifier")}, ${plural(held.frames, "frame")}`,
@@ -193,7 +200,7 @@ function Root({
       clear() {
         bus.clear();
         store.refresh();
-        setAnnouncement("Cleared");
+        announce("Cleared");
       },
       changeHold,
       quietAfter,
@@ -205,6 +212,7 @@ function Root({
       names,
       matches,
       filter,
+      announce,
       paused,
       store,
       bus,
@@ -293,7 +301,7 @@ function Controls({ className, ...props }: CanControlsProps): ReactElement {
 }
 
 const SCROLLER =
-  "@container bg-background focus-visible:ring-ring/50 overflow-auto rounded-lg border outline-none focus-visible:ring-[3px]";
+  "@container bg-background focus-visible:border-ring focus-visible:ring-ring/50 overflow-auto rounded-lg border focus-visible:ring-[3px] focus-visible:outline-hidden";
 // Separate borders, because a collapsed border does not travel with a sticky header.
 const TABLE = "w-full border-separate border-spacing-0 text-xs tabular-nums";
 const HEADER =
@@ -319,7 +327,8 @@ function Bytes({
             // A byte is known by its place in the frame.
             // oxlint-disable-next-line react/no-array-index-key
             key={index}
-            className="bg-foreground/15 text-foreground rounded-xs px-0.5"
+            // Heavier as well as tinted, so the mark does not rest on a faint shade alone.
+            className="bg-foreground/15 text-foreground rounded-xs px-0.5 font-semibold"
           >
             {formatCanByte(byte)}
           </mark>

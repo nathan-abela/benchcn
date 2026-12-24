@@ -502,6 +502,25 @@ export function zoomSpan(
   };
 }
 
+/**
+ * Slides a span along the axis by `fraction` of its own width, a negative one towards the low
+ * end. It stops at the limits and takes up the same share of the axis as before.
+ */
+export function panSpan(
+  span: FrequencySpan,
+  limits: FrequencySpan,
+  fraction: number,
+  scale: FrequencyScale,
+): FrequencySpan {
+  const from = frequencyToFraction(span.min, limits.min, limits.max, scale);
+  const to = frequencyToFraction(span.max, limits.min, limits.max, scale);
+  const shift = Math.min(1 - to, Math.max(-from, (to - from) * fraction));
+  return {
+    min: fractionToFrequency(from + shift, limits.min, limits.max, scale),
+    max: fractionToFrequency(to + shift, limits.min, limits.max, scale),
+  };
+}
+
 /** Cuts a span back to the limits of the axis, and widens it about its middle to `minWidth`. */
 export function clampSpan(
   span: FrequencySpan,

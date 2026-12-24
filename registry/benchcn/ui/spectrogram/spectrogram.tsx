@@ -691,13 +691,15 @@ function Screen({ className, ...props }: WaterfallScreenProps): ReactElement {
         aria-valuemin={Math.round(span.min)}
         aria-valuemax={Math.round(span.max)}
         aria-valuenow={Math.round(cursor?.frequency ?? middle)}
+        // Where it stands and not what it reads there: a level that moves ten times a second
+        // would have a screen reader talk for as long as the cursor has the focus.
         aria-valuetext={
           snapshot.cursor
-            ? `${formatSi(snapshot.cursor.frequency, "Hz")}, ${snapshot.cursor.age.toFixed(2)} s ago, ${formatLevel(snapshot.cursor.level, unit)}`
+            ? `${formatSi(snapshot.cursor.frequency, "Hz")}, ${snapshot.cursor.age.toFixed(2)} s ago`
             : "Not placed"
         }
         // Horizontal drags belong to the cursor. Vertical ones still scroll the page on a phone.
-        className="absolute cursor-crosshair touch-pan-y rounded-[1px] outline-none select-none focus-visible:ring-2 focus-visible:ring-white/70"
+        className="absolute cursor-crosshair touch-pan-y rounded-[1px] select-none focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:outline-hidden"
         style={PLOT}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}

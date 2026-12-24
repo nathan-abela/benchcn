@@ -64,7 +64,7 @@ export const demos: Record<string, Demo> = {
       import("./spectrum-analyzer-demo").then((m) => ({ default: m.SpectrumAnalyzerDemo })),
     ),
     source: spectrumAnalyzerSource,
-    placeholder: { base: 888, sm: 944, md: 833, lg: 962, xl: 939 },
+    placeholder: { base: 908, sm: 944, md: 833, lg: 962, xl: 939 },
   },
   spectrogram: {
     component: lazy(() =>
