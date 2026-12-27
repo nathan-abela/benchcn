@@ -303,7 +303,7 @@ export const demos: Record<string, Demo> = {
   printer: {
     component: lazy(() => import("./printer-demo").then((m) => ({ default: m.PrinterDemo }))),
     source: printerSource,
-    placeholder: { base: 3153, sm: 2137, md: 2161, lg: 1648, xl: 1648 },
+    placeholder: { base: 3137, sm: 2283, md: 2343, lg: 1636, xl: 1636 },
   },
   "thermal-camera": {
     component: lazy(() =>

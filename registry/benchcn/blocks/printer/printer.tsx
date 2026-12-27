@@ -159,10 +159,25 @@ function Panel({
       description="Ends the job, heaters off"
     />
   );
+  // The bar carries the number for a screen reader, so the large one beside it is for the eye.
+  const percent = (
+    <span aria-hidden className="text-5xl leading-none font-medium tabular-nums">
+      {progress === null ? "--" : Math.floor(progress)}
+      <span className="text-muted-foreground ml-1 text-base font-normal">%</span>
+    </span>
+  );
+  const bar = <Progress value={progress} aria-label="Print progress" />;
+  const readbacks = (
+    <InstrumentReadbacks>
+      <InstrumentReadback label="Height">{reading(height, 1, "mm")}</InstrumentReadback>
+      <InstrumentReadback label="Hotend">{reading(hotendTemp, 0, "°C")}</InstrumentReadback>
+      <InstrumentReadback label="Bed">{reading(bedTemp, 0, "°C")}</InstrumentReadback>
+    </InstrumentReadbacks>
+  );
   const job = (
     <div
       data-slot="printer-job"
-      className={cn(INSTRUMENT_FRAME, "justify-between gap-4", kiosk && "flex-1")}
+      className={cn(INSTRUMENT_FRAME, "gap-4", kiosk && "flex-1 justify-between")}
     >
       <div className="flex items-center justify-between gap-3">
         <span className="text-sm font-medium">Job</span>
@@ -175,23 +190,29 @@ function Panel({
           {phase === null ? "--" : (PHASES[phase] ?? phase)}
         </span>
       </div>
-      <Progress value={progress} aria-label="Print progress" className="gap-3">
-        <span className="text-5xl leading-none font-medium tabular-nums">
-          {progress === null ? "--" : Math.floor(progress)}
-          <span className="text-muted-foreground ml-1 text-base font-normal">%</span>
-        </span>
-      </Progress>
-      <InstrumentReadbacks>
-        <InstrumentReadback label="Height">{reading(height, 1, "mm")}</InstrumentReadback>
-        <InstrumentReadback label="Hotend">{reading(hotendTemp, 0, "°C")}</InstrumentReadback>
-        <InstrumentReadback label="Bed">{reading(bedTemp, 0, "°C")}</InstrumentReadback>
-      </InstrumentReadbacks>
+      {kiosk ? (
+        <>
+          <div className="flex flex-col gap-3">
+            {percent}
+            {bar}
+          </div>
+          {readbacks}
+        </>
+      ) : (
+        <>
+          <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
+            {percent}
+            <div className="w-full sm:w-80">{readbacks}</div>
+          </div>
+          {bar}
+        </>
+      )}
     </div>
   );
   const printControl = (
     <ActuatorControl
       label="Print"
-      description="Heats, then prints"
+      description="Heats first"
       {...print}
       onCommand={(next) => command(ch.print, next)}
     />
@@ -199,7 +220,6 @@ function Panel({
   const pauseControl = (
     <ActuatorControl
       label="Pause"
-      description="Heaters stay on"
       holdMs={0}
       disabled={!printing}
       {...pause}
@@ -253,15 +273,13 @@ function Panel({
           </div>
         </div>
       ) : (
-        // The stop and the job come first so a phone shows them first. Heat is the second row and
-        // motion the third.
+        // The job is a band across the top, short enough that a phone still shows the stop under
+        // it. Then a row to run the job, a row for heat and a row for motion.
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          <Cell>{stopControl}</Cell>
-          <Cell>{job}</Cell>
-          <Cell className="flex-col gap-4 sm:col-span-2 sm:flex-row lg:col-span-1 lg:flex-col">
-            {printControl}
-            {pauseControl}
-          </Cell>
+          <Cell className="sm:col-span-2 lg:col-span-3">{job}</Cell>
+          <Cell className="sm:col-span-2 lg:col-span-1">{stopControl}</Cell>
+          <Cell>{printControl}</Cell>
+          <Cell>{pauseControl}</Cell>
           <Cell>
             <SetpointInput
               label="Hotend"
