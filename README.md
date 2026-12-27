@@ -34,7 +34,7 @@ Oscilloscope, logic analyzer, strip chart, meter, seven-segment, LCD and OLED di
 - **Signals:** oscilloscope with cursors, FFT spectrum analyzer with THD, SNR and SINAD, spectrogram with a scrolling waterfall, logic analyzer with I²C, SPI, UART and Modbus RTU decode, strip chart with CSV export.
 - **Comms:** serial console, CAN bus monitor with changed bytes marked and a trace, I²C scanner that checks a bus against your parts list.
 - **Board and docs:** pinout header with four boards, wiring table, bitfield diagram, timing diagram.
-- **Blocks:** power bench, robot, signal analyzer, thermal camera, plant monitor and weather station, each with an 800×480 kiosk layout.
+- **Blocks:** power bench, robot, 3D printer, signal analyzer, thermal camera, plant monitor and weather station, each with an 800×480 kiosk layout.
 - **Data:** sources for the mock device, WebSocket, Web Serial, ROS 2 through rosbridge and FRC NetworkTables 4, plus a ring buffer, strip-chart series and alarm rules. Pure I²C, SPI, UART and Modbus RTU decoders with encoders and tests, and an slcan parser for serial CAN adapters.
 
 ## Studio

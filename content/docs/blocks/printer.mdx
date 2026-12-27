@@ -1,0 +1,68 @@
+---
+title: 3D printer
+description: A 3D printer with an e-stop that ends the job and switches both heaters off, a job that is started on purpose and can be paused, heater targets beside what they read, the part fan, a jog pad, a held extrude and the log.
+---
+
+<ComponentPreview name="printer" />
+
+Hold Print: the job sets both heaters, waits for them, then lays itself down while the head climbs. Pause holds it with the heaters on. Try the jog pad mid-print and the device refuses. Hold Print again to cancel, or press STOP: the job ends and both heaters switch off. With the hotend cold, hold Extrude and the device refuses that too. Set the hotend to 200 °C, wait for it and it runs.
+
+## Installation
+
+<InstallTabs item="printer" />
+
+This installs the block and every component it uses.
+
+## Usage
+
+```tsx
+import { Printer } from "@/components/printer";
+
+<Printer />;
+```
+
+With hardware, pass any source handle and the printer's limits:
+
+```tsx
+import { useWebSocketSource } from "@/hooks/use-websocket-source";
+
+const source = useWebSocketSource("ws://printer.local/ws", {
+  failSafe: { print: false, extrude: false },
+});
+
+<Printer source={source} limits={{ hotend: 260, bed: 100, travel: 110, height: 250 }} />;
+```
+
+## Props
+
+| Prop       | Type                                  | Default           | Meaning                                                                    |
+| ---------- | ------------------------------------- | ----------------- | -------------------------------------------------------------------------- |
+| `source`   | `SourceHandle`                        | its own mock      | Readings, setpoints, actuators, `command` and `send`                       |
+| `title`    | `string`                              | `"3D printer"`    |                                                                            |
+| `layout`   | `"grid" \| "kiosk"`                   | `"grid"`          | Kiosk fills 800×480 with the stop, the job and its start and pause         |
+| `channels` | `Partial<{ ... }>`                    | defaults          | Channel ids on your device, listed below                                   |
+| `limits`   | `{ hotend?, bed?, travel?, height? }` | 280, 110, 50, 100 | Heater maximums in °C, jog travel either side of centre and Z height in mm |
+
+The channel names are `estop`, `print`, `pause`, `state`, `progress`, `hotend`, `bed`, `hotendTemp`, `bedTemp`, `fan`, `jogX`, `jogY`, `jogZ`, `x`, `y`, `z` and `extrude`.
+
+## Firmware
+
+The device declares `estop`, `print`, `pause` and `extrude` as actuators, and `hotend`, `bed`, `fan`, `jog-x`, `jog-y` and `jog-z` as setpoints. It publishes `hotend-temp`, `bed-temp`, `progress` in percent, the head position as `pos-x`, `pos-y` and `pos-z`, and `print-state` as one of `idle`, `heating`, `printing`, `paused` or `done`. Any other word in `print-state` is shown as sent.
+
+A heater target of 0 is off. The jog setpoints are absolute positions, and the block sends the last target plus one step.
+
+When the device changes a value on its own it says so with a sample on that channel: the heater targets a job sets when it starts, `print` going false when the job ends, and the jog targets taking up where the job left the head. That is how the page's confirmed state follows a job it did not command step by step. The block then drops its own earlier request for that channel, so a finished job reads Off and not Mismatch. A request that is still on its way, or that the device refused, is kept.
+
+The mock refuses a jog during a job, an extrude below 170 °C, a pause with nothing printing, and anything that moves or heats while the stop is engaged. Firmware should refuse the same, with a reason in the acknowledgement, since the page only greys out what it expects to be refused.
+
+## Accessibility
+
+Every control is a card from the registry and keeps its own keyboard support. The job's progress is a progress bar named "Print progress", and its state is text beside it.
+
+## Ask your agent
+
+<AgentPrompt item="printer">
+  Start from Printer with the mock, then pass the real source and set limits to the printer's heater
+  maximums and travel. Keep the hardwired e-stop and the firmware's own thermal protection: this
+  page is a convenience, and the firmware must refuse to heat or move while stopped.
+</AgentPrompt>

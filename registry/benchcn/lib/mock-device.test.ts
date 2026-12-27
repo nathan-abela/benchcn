@@ -5,10 +5,17 @@ import {
   createMockDevice,
   createRandom,
   DRIVE_WATCHDOG_MS,
+  MIN_EXTRUDE_TEMPERATURE,
   mockAttitude,
   type MockDeviceOptions,
+  PRINT_SECONDS,
+  PRINT_TEMPERATURES,
+  type PrinterState,
+  type PrinterTargets,
+  printerPhase,
   psuOutput,
   type RobotState,
+  stepPrinter,
   stepRobot,
 } from "./mock-device";
 import { isAck, isHello, isLog, isSample, setCommand, type WireMessage } from "./wire";
@@ -665,5 +672,259 @@ describe("createMockDevice robot", () => {
     const speed = dev.readings().speed.v as number;
     const y = dev.readings()["pose-y"].v as number;
     expect({ speed: speed > 0.25, travelled: y > 0.3 }).toEqual({ speed: true, travelled: true });
+  });
+});
+
+const cold: PrinterState = {
+  printing: false,
+  paused: false,
+  progress: 0,
+  hotend: 22,
+  bed: 22,
+  x: 0,
+  y: 0,
+  z: 0,
+};
+const hot: PrinterState = { ...cold, hotend: 210, bed: 60 };
+const heatersOff: PrinterTargets = { hotend: 0, bed: 0, x: 0, y: 0, z: 0 };
+const heatersOn: PrinterTargets = { ...heatersOff, ...PRINT_TEMPERATURES };
+
+describe("stepPrinter", () => {
+  it("should close about two thirds of the gap to the hotend target in one lag", () => {
+    // 22 °C towards 210 °C over the 6 s lag
+    const next = stepPrinter(cold, heatersOn, 6);
+
+    expect(next.hotend > 138 && next.hotend < 143).toBe(true);
+  });
+
+  it("should cool towards the room once a heater is off", () => {
+    const next = stepPrinter(hot, heatersOff, 60);
+
+    expect(next.hotend < 23 && next.bed < 23).toBe(true);
+  });
+
+  it("should hold a job at nothing until the heaters are up to temperature", () => {
+    const next = stepPrinter({ ...cold, printing: true }, heatersOn, 1);
+
+    expect(next.progress).toBe(0);
+  });
+
+  it("should lay down a tenth of the job in a tenth of its time", () => {
+    const next = stepPrinter({ ...hot, printing: true }, heatersOn, PRINT_SECONDS / 10);
+
+    expect(next.progress).toBeCloseTo(10);
+  });
+
+  it("should raise the head as the job is laid down", () => {
+    const next = stepPrinter({ ...hot, printing: true }, heatersOn, PRINT_SECONDS / 2);
+
+    expect(next.z).toBeCloseTo(10);
+  });
+
+  it("should hold a paused job where it is", () => {
+    const paused = { ...hot, printing: true, paused: true, progress: 40 };
+
+    const next = stepPrinter(paused, heatersOn, 5);
+
+    expect(next.progress).toBe(40);
+  });
+
+  it("should travel to a jog target at a limited feed", () => {
+    // 50 mm away at 40 mm/s
+    const next = stepPrinter(cold, { ...heatersOff, x: 50 }, 0.5);
+
+    expect(next.x).toBe(20);
+  });
+
+  it("should stop on a jog target without passing it", () => {
+    const next = stepPrinter(cold, { ...heatersOff, y: -5 }, 1);
+
+    expect(next.y).toBe(-5);
+  });
+});
+
+describe("printerPhase", () => {
+  it("should be heating while a job waits for its temperatures", () => {
+    expect(printerPhase({ ...cold, printing: true }, heatersOn)).toBe("heating");
+  });
+
+  it("should be printing once both heaters are up", () => {
+    expect(printerPhase({ ...hot, printing: true }, heatersOn)).toBe("printing");
+  });
+
+  it("should be heating again when a heater is turned off under a job", () => {
+    expect(printerPhase({ ...hot, printing: true }, { ...heatersOn, hotend: 0 })).toBe("heating");
+  });
+
+  it("should be done after a finished job and idle after a cancelled one", () => {
+    const phases = [
+      printerPhase({ ...hot, progress: 100 }, heatersOff),
+      printerPhase({ ...hot, progress: 0 }, heatersOff),
+    ];
+
+    expect(phases).toEqual(["done", "idle"]);
+  });
+});
+
+describe("createMockDevice printer", () => {
+  const reliable = { faultRate: 0, ackLatency: [0, 0] as [number, number], sampleInterval: 500 };
+
+  it("should set both heaters when a job starts", () => {
+    const { dev, clock } = device(reliable);
+    dev.start();
+
+    dev.send(setCommand("print", true));
+    clock.advance(10);
+
+    expect([dev.actuator("hotend")?.confirmed, dev.actuator("bed")?.confirmed]).toEqual([
+      PRINT_TEMPERATURES.hotend,
+      PRINT_TEMPERATURES.bed,
+    ]);
+  });
+
+  it("should report heating first and printing once warm", () => {
+    const { dev, clock } = device(reliable);
+    dev.start();
+    dev.send(setCommand("print", true));
+
+    clock.advance(2000);
+    const early = dev.readings()["print-state"].v;
+    clock.advance(58_000);
+    const later = dev.readings()["print-state"].v;
+
+    expect([early, later]).toEqual(["heating", "printing"]);
+  });
+
+  it("should finish the job, switch the heaters off and say so", () => {
+    const { dev, clock, messages } = device(reliable);
+    dev.start();
+    dev.send(setCommand("print", true));
+
+    // Long enough to heat and to print
+    clock.advance((PRINT_SECONDS + 90) * 1000);
+
+    expect({
+      printing: dev.actuator("print")?.confirmed,
+      hotend: dev.actuator("hotend")?.confirmed,
+      state: dev.readings()["print-state"].v,
+      progress: dev.readings().progress.v,
+      logged: messages.filter(isLog).some((m) => m.log === "print: done, heaters off"),
+    }).toEqual({ printing: false, hotend: 0, state: "done", progress: 100, logged: true });
+  });
+
+  it("should leave the jog targets where a cancelled job left the head", () => {
+    const { dev, clock } = device(reliable);
+    dev.start();
+    dev.send(setCommand("print", true));
+    clock.advance(60_000);
+
+    dev.send(setCommand("print", false));
+    clock.advance(1000);
+
+    expect(dev.actuator("jog-z")?.confirmed).toBe(dev.readings()["pos-z"].v);
+  });
+
+  it("should refuse to extrude through a cold hotend", () => {
+    const { dev, clock, messages } = device(reliable);
+    dev.start();
+
+    const extrude = setCommand("extrude", true);
+    dev.send(extrude);
+    clock.advance(10);
+
+    expect(messages.filter(isAck).find((a) => a.ack === extrude.n)).toMatchObject({
+      ok: false,
+      err: "hotend cold",
+    });
+  });
+
+  it("should extrude once the hotend is warm enough", () => {
+    const { dev, clock } = device(reliable);
+    dev.start();
+    dev.send(setCommand("hotend", MIN_EXTRUDE_TEMPERATURE + 30));
+    clock.advance(60_000);
+
+    dev.send(setCommand("extrude", true));
+    clock.advance(10);
+
+    expect(dev.actuator("extrude")?.confirmed).toBe(true);
+  });
+
+  it("should refuse a jog while a job is running", () => {
+    const { dev, clock, messages } = device(reliable);
+    dev.start();
+    dev.send(setCommand("print", true));
+    clock.advance(10);
+
+    const jog = setCommand("jog-x", 10);
+    dev.send(jog);
+    clock.advance(10);
+
+    expect(messages.filter(isAck).find((a) => a.ack === jog.n)).toMatchObject({
+      ok: false,
+      err: "printing",
+    });
+  });
+
+  it("should refuse to pause when nothing is printing", () => {
+    const { dev, clock, messages } = device(reliable);
+    dev.start();
+
+    const pause = setCommand("pause", true);
+    dev.send(pause);
+    clock.advance(10);
+
+    expect(messages.filter(isAck).find((a) => a.ack === pause.n)).toMatchObject({
+      ok: false,
+      err: "not printing",
+    });
+  });
+
+  it("should abort the job and switch the heaters off when the e-stop is engaged", () => {
+    const { dev, clock } = device(reliable);
+    dev.start();
+    dev.send(setCommand("print", true));
+    clock.advance(30_000);
+
+    dev.send(setCommand("estop", true));
+    clock.advance(10);
+
+    expect({
+      printing: dev.actuator("print")?.confirmed,
+      hotend: dev.actuator("hotend")?.confirmed,
+      bed: dev.actuator("bed")?.confirmed,
+    }).toEqual({ printing: false, hotend: 0, bed: 0 });
+  });
+
+  it("should refuse to start a job or a heater while the e-stop is engaged", () => {
+    const { dev, clock, messages } = device(reliable);
+    dev.start();
+    dev.send(setCommand("estop", true));
+    clock.advance(10);
+
+    const print = setCommand("print", true);
+    const heat = setCommand("hotend", 200);
+    dev.send(print);
+    dev.send(heat);
+    clock.advance(10);
+
+    const refused = messages
+      .filter(isAck)
+      .filter((a) => a.ack === print.n || a.ack === heat.n)
+      .map((a) => a.err);
+    expect(refused).toEqual(["e-stop engaged", "e-stop engaged"]);
+  });
+
+  it("should still let a heater be switched off while the e-stop is engaged", () => {
+    const { dev, clock, messages } = device(reliable);
+    dev.start();
+    dev.send(setCommand("estop", true));
+    clock.advance(10);
+
+    const off = setCommand("bed", 0);
+    dev.send(off);
+    clock.advance(10);
+
+    expect(messages.filter(isAck).find((a) => a.ack === off.n)?.ok).toBe(true);
   });
 });

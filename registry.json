@@ -1516,6 +1516,38 @@
     },
     {
       "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+      "name": "printer",
+      "type": "registry:block",
+      "title": "3D printer",
+      "description": "3D printer dashboard block: an e-stop that ends the job and switches both heaters off, a job that is started on purpose and can be paused, hotend and bed targets beside what they read, the part fan, a jog pad the device refuses while it prints, a held extrude, a temperature trend and the log, with a kiosk layout for 800x480 screens.",
+      "files": [
+        {
+          "path": "registry/benchcn/blocks/printer/printer.tsx",
+          "type": "registry:component"
+        }
+      ],
+      "registryDependencies": [
+        "progress",
+        "@benchcn/use-mock-device",
+        "@benchcn/wire",
+        "@benchcn/emergency-stop",
+        "@benchcn/actuator-control",
+        "@benchcn/setpoint-input",
+        "@benchcn/pwm-slider",
+        "@benchcn/d-pad",
+        "@benchcn/momentary-button",
+        "@benchcn/connection-status",
+        "@benchcn/strip-chart",
+        "@benchcn/serial-console",
+        "@benchcn/status-led"
+      ],
+      "categories": [
+        "blocks"
+      ],
+      "docs": "https://nathan-abela.github.io/benchcn/docs/blocks/printer"
+    },
+    {
+      "$schema": "https://ui.shadcn.com/schema/registry-item.json",
       "name": "signal-analyzer",
       "type": "registry:block",
       "title": "Signal analyzer",

@@ -1,8 +1,8 @@
 // benchcn.dev · mock-device
-// A simulated bench: slow sensors, a relay, a heater, a bench supply, a dimmable LED, a jog stage
-// and a small robot, all with acknowledgement latency, an inertial sensor, waveform channels, a
-// thermal array, a CAN bus and log lines, all speaking the wire protocol. Deterministic for a
-// given seed, so demos and tests behave the same every run.
+// A simulated bench: slow sensors, a relay, a heater, a bench supply, a dimmable LED, a jog stage,
+// a small robot and a 3D printer, all with acknowledgement latency, an inertial sensor, waveform
+// channels, a thermal array, a CAN bus and log lines, all speaking the wire protocol.
+// Deterministic for a given seed, so demos and tests behave the same every run.
 import type { CanFrame } from "@/registry/benchcn/lib/can";
 import {
   type WireAck,
@@ -96,6 +96,7 @@ type SimState = {
   psuOn: boolean;
   psu: PsuOutput;
   robot: RobotState;
+  printer: PrinterState;
   rand: () => number;
 };
 
@@ -200,6 +201,134 @@ const attitudeSensors: Sensor[] = [
 ];
 sensors.push(...attitudeSensors);
 
+/** A 3D printer: two heaters, a head on three axes and a job that lays itself down. */
+export type PrinterState = {
+  printing: boolean;
+  paused: boolean;
+  /** Percent of the job laid down. */
+  progress: number;
+  /** Measured temperatures in degrees Celsius. */
+  hotend: number;
+  bed: number;
+  /** Where the head is, in millimetres. */
+  x: number;
+  y: number;
+  z: number;
+};
+
+/** What the printer has been told: heater targets (0 is off) and where to park the head. */
+export type PrinterTargets = { hotend: number; bed: number; x: number; y: number; z: number };
+
+export type PrinterPhase = "idle" | "heating" | "printing" | "paused" | "done";
+
+/** Temperatures a job sets when it starts, as the file being printed would. */
+export const PRINT_TEMPERATURES = { hotend: 210, bed: 60 };
+/** Seconds a job takes once both heaters are up to temperature. */
+export const PRINT_SECONDS = 120;
+/** The hotend has to be this warm before filament will move. */
+export const MIN_EXTRUDE_TEMPERATURE = 170;
+const AMBIENT = 22;
+/** Seconds for a heater to close about two thirds of the gap to its target. */
+const HOTEND_LAG = 6;
+const BED_LAG = 8;
+/** A heater is up to temperature from this many degrees under its target. */
+const TEMPERATURE_WINDOW = 3;
+/** Millimetres a second the head travels when jogged. */
+const JOG_FEED = 40;
+/** The job is a cylinder, laid down in laps that climb. */
+const PRINT_RADIUS = 20;
+const PRINT_HEIGHT = 20;
+const PRINT_LAPS = 40;
+
+/** What the printer is doing, as it would report it. */
+export function printerPhase(printer: PrinterState, targets: PrinterTargets): PrinterPhase {
+  if (!printer.printing) return printer.progress >= 100 ? "done" : "idle";
+  if (printer.paused) return "paused";
+  const ready = (measured: number, target: number) =>
+    target > 0 && measured >= target - TEMPERATURE_WINDOW;
+  return ready(printer.hotend, targets.hotend) && ready(printer.bed, targets.bed)
+    ? "printing"
+    : "heating";
+}
+
+/**
+ * Moves the printer one step. Heaters settle towards their targets, or towards the room when off.
+ * A job only advances while both are up to temperature and it is not paused, and the head follows
+ * the job. Without a job the head travels to where it was last jogged.
+ */
+export function stepPrinter(
+  printer: PrinterState,
+  targets: PrinterTargets,
+  dt: number,
+): PrinterState {
+  const settle = (current: number, target: number, lag: number) =>
+    current + ((target > 0 ? target : AMBIENT) - current) * (1 - Math.exp(-dt / lag));
+  const hotend = settle(printer.hotend, targets.hotend, HOTEND_LAG);
+  const bed = settle(printer.bed, targets.bed, BED_LAG);
+
+  if (!printer.printing) {
+    const travel = (current: number, goal: number) =>
+      current + Math.max(-JOG_FEED * dt, Math.min(JOG_FEED * dt, goal - current));
+    return {
+      ...printer,
+      hotend,
+      bed,
+      x: travel(printer.x, targets.x),
+      y: travel(printer.y, targets.y),
+      z: travel(printer.z, targets.z),
+    };
+  }
+  if (printerPhase(printer, targets) !== "printing") return { ...printer, hotend, bed };
+
+  const progress = Math.min(100, printer.progress + (100 * dt) / PRINT_SECONDS);
+  const turn = (TAU * PRINT_LAPS * progress) / 100;
+  return {
+    ...printer,
+    hotend,
+    bed,
+    progress,
+    x: PRINT_RADIUS * Math.cos(turn),
+    y: PRINT_RADIUS * Math.sin(turn),
+    z: (PRINT_HEIGHT * progress) / 100,
+  };
+}
+
+/**
+ * A thermistor never reads quite still. This stands in for its noise without taking from the
+ * random sequence, so adding the printer left every other channel reading what it did before.
+ */
+function flicker(tSeconds: number, phase: number): number {
+  return 0.12 * Math.sin(tSeconds * 2.3 + phase) + 0.06 * Math.sin(tSeconds * 5.9 + phase);
+}
+
+const printerSensors: Sensor[] = [
+  {
+    info: { id: "hotend-temp", u: "°C", min: 0, max: 280, kind: "sensor", label: "Hotend" },
+    read: (t, s) => s.printer.hotend + flicker(t, 0),
+  },
+  {
+    info: { id: "bed-temp", u: "°C", min: 0, max: 110, kind: "sensor", label: "Bed" },
+    read: (t, s) => s.printer.bed + flicker(t, 2),
+  },
+  {
+    info: { id: "progress", u: "%", min: 0, max: 100, kind: "sensor", label: "Print progress" },
+    read: (_, s) => s.printer.progress,
+  },
+  {
+    info: { id: "pos-x", u: "mm", min: -50, max: 50, kind: "sensor", label: "Head X" },
+    read: (_, s) => s.printer.x,
+  },
+  {
+    info: { id: "pos-y", u: "mm", min: -50, max: 50, kind: "sensor", label: "Head Y" },
+    read: (_, s) => s.printer.y,
+  },
+  {
+    info: { id: "pos-z", u: "mm", min: 0, max: 100, kind: "sensor", label: "Head Z" },
+    read: (_, s) => s.printer.z,
+  },
+];
+sensors.push(...printerSensors);
+
 const LEAD_OHMS = 0.05;
 
 /** A differential-drive robot: commanded velocities, what it actually does, and where it has been. */
@@ -265,6 +394,13 @@ const actuators: WireChannelInfo[] = [
   { id: "dimmer", kind: "setpoint", u: "%", min: 0, max: 100, label: "LED brightness" },
   { id: "jog-x", kind: "setpoint", u: "mm", min: -50, max: 50, label: "Stage X" },
   { id: "jog-y", kind: "setpoint", u: "mm", min: -50, max: 50, label: "Stage Y" },
+  { id: "jog-z", kind: "setpoint", u: "mm", min: 0, max: 100, label: "Stage Z" },
+  { id: "hotend", kind: "setpoint", u: "°C", min: 0, max: 280, label: "Hotend target" },
+  { id: "bed", kind: "setpoint", u: "°C", min: 0, max: 110, label: "Bed target" },
+  { id: "fan", kind: "setpoint", u: "%", min: 0, max: 100, label: "Part fan" },
+  { id: "print", kind: "actuator", label: "Print job" },
+  { id: "pause", kind: "actuator", label: "Pause" },
+  { id: "extrude", kind: "actuator", label: "Extrude" },
 ];
 
 const SETPOINT_START: Record<string, number> = {
@@ -276,10 +412,16 @@ const SETPOINT_START: Record<string, number> = {
   dimmer: 40,
   "jog-x": 0,
   "jog-y": 0,
+  "jog-z": 0,
+  hotend: 0,
+  bed: 0,
+  fan: 0,
 };
 
 /** Setpoints that stream while the user drags: applied on arrival and acknowledged quietly. */
-const STREAMED = new Set(["linear", "angular", "dimmer"]);
+const STREAMED = new Set(["linear", "angular", "dimmer", "fan"]);
+const JOG_AXES = new Set(["jog-x", "jog-y", "jog-z"]);
+const HEATERS = new Set(["hotend", "bed"]);
 const HEATER_START = SETPOINT_START.heater;
 /** Seconds for the chamber to close about two thirds of the gap to the setpoint. */
 const HEATER_LAG = 8;
@@ -479,6 +621,16 @@ export function createMockDevice(options: MockDeviceOptions = {}): MockDevice {
       lastDrive: 0,
       watchdogTripped: false,
     },
+    printer: {
+      printing: false,
+      paused: false,
+      progress: 0,
+      hotend: AMBIENT,
+      bed: AMBIENT,
+      x: 0,
+      y: 0,
+      z: 0,
+    },
     rand,
   };
   const listeners = new Set<(message: WireMessage) => void>();
@@ -504,6 +656,61 @@ export function createMockDevice(options: MockDeviceOptions = {}): MockDevice {
   };
 
   const seconds = () => now() / 1000;
+
+  const printerTargets = (): PrinterTargets => ({
+    hotend: state.setpoints.hotend,
+    bed: state.setpoints.bed,
+    x: state.setpoints["jog-x"],
+    y: state.setpoints["jog-y"],
+    z: state.setpoints["jog-z"],
+  });
+
+  /** Reports a value the device changed on its own, so a dashboard's confirmed state follows. */
+  const report = (id: string, value: boolean | number) => {
+    const actuator = actuatorState.get(id);
+    if (!actuator || actuator.confirmed === value) return;
+    actuator.confirmed = value;
+    if (typeof value === "number") state.setpoints[id] = value;
+    emit({ ch: id, v: value, t: seconds() });
+  };
+
+  // The jog targets take up where the head stopped, so it stays there and the next jog starts
+  // from there.
+  const holdHead = () => {
+    report("jog-x", round(state.printer.x, 2));
+    report("jog-y", round(state.printer.y, 2));
+    report("jog-z", round(state.printer.z, 2));
+  };
+
+  const heatersOff = () => {
+    report("hotend", 0);
+    report("bed", 0);
+  };
+
+  const endPrint = (progress: number, text: string, lvl: "info" | "warn" | "error") => {
+    state.printer = { ...state.printer, printing: false, paused: false, progress };
+    report("print", false);
+    report("pause", false);
+    heatersOff();
+    holdHead();
+    emit({ log: text, lvl, t: seconds() });
+  };
+
+  /** Why the printer will not do what a command asks, or `null` when it will. */
+  const printerRefusal = (id: string, v: WireValue | undefined): string | null => {
+    const { printer, robot } = state;
+    const jog = JOG_AXES.has(id);
+    const asksForMotionOrHeat = jog || (HEATERS.has(id) ? Number(v) > 0 : toBoolean(v));
+    const stoppable = jog || HEATERS.has(id) || id === "print" || id === "extrude";
+    if (stoppable && asksForMotionOrHeat && robot.estop) return "e-stop engaged";
+    if (jog && printer.printing) return "printing";
+    if (id === "pause" && toBoolean(v) && !printer.printing) return "not printing";
+    if (id === "extrude" && toBoolean(v)) {
+      if (printer.printing) return "printing";
+      if (printer.hotend < MIN_EXTRUDE_TEMPERATURE) return "hotend cold";
+    }
+    return null;
+  };
 
   const tick = () => {
     const t = now();
@@ -545,6 +752,11 @@ export function createMockDevice(options: MockDeviceOptions = {}): MockDevice {
       t,
     );
 
+    state.printer = stepPrinter(state.printer, printerTargets(), dt);
+    if (state.printer.printing && state.printer.progress >= 100) {
+      endPrint(100, "print: done, heaters off", "info");
+    }
+
     for (const sensor of sensors) {
       const sample: WireSample = {
         ch: sensor.info.id,
@@ -558,6 +770,13 @@ export function createMockDevice(options: MockDeviceOptions = {}): MockDevice {
     const mode: WireSample = { ch: "psu-mode", v: state.psu.mode, t: seconds() };
     latest[mode.ch] = mode;
     emit(mode);
+    const phase: WireSample = {
+      ch: "print-state",
+      v: printerPhase(state.printer, printerTargets()),
+      t: seconds(),
+    };
+    latest[phase.ch] = phase;
+    emit(phase);
 
     if (rand() < 0.03) {
       emit({ log: `sensor sweep ok (${sensors.length} ch)`, lvl: "debug", t: seconds() });
@@ -601,6 +820,12 @@ export function createMockDevice(options: MockDeviceOptions = {}): MockDevice {
       state.robot.estop
     ) {
       schedule(() => emit(ackFor(command, false, "e-stop engaged")), latency);
+      return;
+    }
+    const refusal =
+      command.cmd === "set" && command.id ? printerRefusal(command.id, command.v) : null;
+    if (refusal) {
+      schedule(() => emit(ackFor(command, false, refusal)), latency);
       return;
     }
     // Drive velocities and the dimmer stream many times a second: they apply on arrival, are
@@ -650,6 +875,32 @@ export function createMockDevice(options: MockDeviceOptions = {}): MockDevice {
         } else {
           emit({ log: "estop: reset, drive stays off until enabled", lvl: "info", t: seconds() });
         }
+        if (state.robot.estop) {
+          report("extrude", false);
+          if (state.printer.printing) {
+            endPrint(0, "estop: print aborted, heaters off", "error");
+          } else {
+            heatersOff();
+            holdHead();
+          }
+        }
+      }
+      if (command.id === "print") {
+        if (target === true) {
+          state.printer = { ...state.printer, printing: true, paused: false, progress: 0 };
+          report("hotend", PRINT_TEMPERATURES.hotend);
+          report("bed", PRINT_TEMPERATURES.bed);
+          emit({
+            log: `print: started, heating to ${PRINT_TEMPERATURES.hotend} °C and ${PRINT_TEMPERATURES.bed} °C`,
+            lvl: "info",
+            t: seconds(),
+          });
+        } else if (state.printer.printing) {
+          endPrint(0, "print: cancelled, heaters off", "warn");
+        }
+      }
+      if (command.id === "pause") {
+        state.printer = { ...state.printer, paused: target === true && state.printer.printing };
       }
       if (typeof target === "number" && command.id) state.setpoints[command.id] = target;
       // The ack carries the value the device applied, which may be clamped.

@@ -26,6 +26,7 @@ import oscilloscopeSource from "./oscilloscope-demo.tsx?raw";
 import pinoutHeaderSource from "./pinout-header-demo.tsx?raw";
 import plantMonitorSource from "./plant-monitor-demo.tsx?raw";
 import powerBenchSource from "./power-bench-demo.tsx?raw";
+import printerSource from "./printer-demo.tsx?raw";
 import pwmSliderSource from "./pwm-slider-demo.tsx?raw";
 import rangeBarSource from "./range-bar-demo.tsx?raw";
 import robotSource from "./robot-demo.tsx?raw";
@@ -298,6 +299,11 @@ export const demos: Record<string, Demo> = {
     ),
     source: signalAnalyzerSource,
     placeholder: { base: 1157, sm: 1711, md: 1336, lg: 766, xl: 767 },
+  },
+  printer: {
+    component: lazy(() => import("./printer-demo").then((m) => ({ default: m.PrinterDemo }))),
+    source: printerSource,
+    placeholder: { base: 3153, sm: 2137, md: 2161, lg: 1648, xl: 1648 },
   },
   "thermal-camera": {
     component: lazy(() =>

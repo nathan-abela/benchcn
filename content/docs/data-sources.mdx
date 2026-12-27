@@ -76,6 +76,8 @@ It emits a `hello` with its channel list, then a sample per sensor every second:
 
 It also reports `roll` and `pitch` in degrees, as an inertial sensor on something that rocks would: up to 24° of roll and 11° of pitch, positive with the right side down and the nose up. Both follow the clock alone, so every seed reads the same attitude. Ask for samples ten times a second, `useMockDevice({ sampleInterval: 100 })`, and an [attitude indicator](/docs/components/attitude-indicator) moves smoothly.
 
+It is a small 3D printer too. `hotend-temp` and `bed-temp` follow the `hotend` and `bed` setpoints, where 0 is off. Switch `print` on and the job sets both heaters to 210 °C and 60 °C, reports `heating` on `print-state` until they are up, then `printing` while `progress` climbs to 100 over two minutes and `pos-x`, `pos-y` and `pos-z` trace the part. `pause` holds it. With no job the head travels to `jog-x`, `jog-y` and `jog-z` at 40 mm/s. `extrude` is refused below 170 °C, a jog is refused during a job, and the `estop` ends the job and switches both heaters off.
+
 Waveform channels `ch1` to `ch5` are sampled on demand for scopes: a sine, a square and a triangle wave, noise, and on `ch5` a sine that sweeps between 2 kHz and 10 kHz every six seconds.
 
 ```ts

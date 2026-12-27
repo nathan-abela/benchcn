@@ -3,6 +3,7 @@ import type { ReactElement } from "react";
 
 import { PlantMonitor } from "@/registry/benchcn/blocks/plant-monitor/plant-monitor";
 import { PowerBench } from "@/registry/benchcn/blocks/power-bench/power-bench";
+import { Printer } from "@/registry/benchcn/blocks/printer/printer";
 import { Robot } from "@/registry/benchcn/blocks/robot/robot";
 import { SignalAnalyzer } from "@/registry/benchcn/blocks/signal-analyzer/signal-analyzer";
 import { ThermalCamera } from "@/registry/benchcn/blocks/thermal-camera/thermal-camera";
@@ -11,6 +12,7 @@ import { WeatherStation } from "@/registry/benchcn/blocks/weather-station/weathe
 const BLOCKS = {
   "plant-monitor": PlantMonitor,
   "power-bench": PowerBench,
+  printer: Printer,
   robot: Robot,
   "signal-analyzer": SignalAnalyzer,
   "thermal-camera": ThermalCamera,
