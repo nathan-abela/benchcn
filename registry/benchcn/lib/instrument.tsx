@@ -97,7 +97,10 @@ export type InstrumentStatusProps = Omit<ComponentProps<"span">, "children"> & {
   live?: "polite" | "assertive";
 };
 
-/** The dot and word every control shows for where its command stands. */
+/**
+ * The dot and word every control shows for where its command stands. As tall as a title line, so
+ * the two share a centre line when a description sits under the title.
+ */
 export function InstrumentStatus({
   tone,
   label,
@@ -111,7 +114,7 @@ export function InstrumentStatus({
   return (
     <span
       data-slot="instrument-status"
-      className={cn("inline-flex shrink-0 items-center gap-1.5 text-xs", className)}
+      className={cn("inline-flex min-h-5 shrink-0 items-center gap-1.5 text-xs", className)}
       {...props}
     >
       <span aria-hidden className={cn("size-1.5 rounded-full", STATUS_DOT[tone])} />
