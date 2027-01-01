@@ -15,7 +15,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useRingBuffer } from "@/registry/benchcn/hooks/use-ring-buffer";
 import type { StripSeries } from "@/registry/benchcn/hooks/use-strip-series";
-import { INSTRUMENT_FRAME, InstrumentLabel } from "@/registry/benchcn/lib/instrument";
+import { INSTRUMENT_FRAME, InstrumentTitle } from "@/registry/benchcn/lib/instrument";
 import { createMockDevice } from "@/registry/benchcn/lib/mock-device";
 import type { SourceHandle } from "@/registry/benchcn/lib/source-store";
 import type { StripPoint } from "@/registry/benchcn/lib/strip-math";
@@ -241,7 +241,7 @@ function Panel({
       {...props}
     >
       <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <InstrumentLabel>{title}</InstrumentLabel>
+        <InstrumentTitle>{title}</InstrumentTitle>
         <div className="flex items-center gap-3">
           <span className="text-muted-foreground text-xs tabular-nums">
             {columns} × {rows}
@@ -293,7 +293,7 @@ function Panel({
           ) : (
             <>
               <div className="flex items-center justify-between gap-2">
-                <InstrumentLabel>Picture</InstrumentLabel>
+                <InstrumentTitle>Picture</InstrumentTitle>
                 <Thermal.Status />
               </div>
               <Thermal.Screen />

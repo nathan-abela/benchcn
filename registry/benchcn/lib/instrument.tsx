@@ -27,6 +27,17 @@ export function InstrumentLabel({ className, ...props }: ComponentProps<"span">)
   );
 }
 
+/** The name of an instrument, at the top of its frame. */
+export function InstrumentTitle({ className, ...props }: ComponentProps<"span">): ReactElement {
+  return (
+    <span
+      data-slot="instrument-title"
+      className={cn("text-sm font-medium", className)}
+      {...props}
+    />
+  );
+}
+
 /**
  * A key that sinks when pressed. Travel and shadow share one 60 ms transition, so the cap and its
  * shadow never part company mid-press. `data-pressed` covers what `:active` cannot see: a key

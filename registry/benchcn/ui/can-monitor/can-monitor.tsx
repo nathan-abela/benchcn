@@ -43,8 +43,8 @@ import {
 } from "@/registry/benchcn/lib/can";
 import {
   INSTRUMENT_FRAME,
-  InstrumentLabel,
   useReducedMotion,
+  InstrumentTitle,
 } from "@/registry/benchcn/lib/instrument";
 
 export type { CanBus, CanFrame, CanNames } from "@/registry/benchcn/lib/can";
@@ -593,7 +593,7 @@ export function CanMonitor({
   return (
     <Root className={cn(INSTRUMENT_FRAME, className)} {...props}>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <InstrumentLabel>{title}</InstrumentLabel>
+        <InstrumentTitle>{title}</InstrumentTitle>
         <Status />
       </div>
       <Tabs defaultValue={defaultView} className="gap-3">

@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 import { useMockDevice } from "@/registry/benchcn/hooks/use-mock-device";
 import { useStripSeries } from "@/registry/benchcn/hooks/use-strip-series";
 import { INITIAL_ACTUATOR_STATE } from "@/registry/benchcn/lib/actuator";
-import { INSTRUMENT_FRAME, InstrumentLabel } from "@/registry/benchcn/lib/instrument";
+import { INSTRUMENT_FRAME, InstrumentTitle } from "@/registry/benchcn/lib/instrument";
 import type { SourceHandle } from "@/registry/benchcn/lib/source-store";
 import type { WireSample } from "@/registry/benchcn/lib/wire";
 import { ActuatorControl } from "@/registry/benchcn/ui/actuator-control/actuator-control";
@@ -167,7 +167,7 @@ function Panel({
       {...props}
     >
       <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <InstrumentLabel>{title}</InstrumentLabel>
+        <InstrumentTitle>{title}</InstrumentTitle>
         <div className="flex items-center gap-4">
           <StatusLed
             label="Output"

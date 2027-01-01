@@ -13,7 +13,7 @@ import { useStripSeries } from "@/registry/benchcn/hooks/use-strip-series";
 import { INITIAL_ACTUATOR_STATE } from "@/registry/benchcn/lib/actuator";
 import type { AlarmRule } from "@/registry/benchcn/lib/alarms";
 import { headingFromYaw } from "@/registry/benchcn/lib/compass";
-import { INSTRUMENT_FRAME, InstrumentLabel } from "@/registry/benchcn/lib/instrument";
+import { INSTRUMENT_FRAME, InstrumentTitle } from "@/registry/benchcn/lib/instrument";
 import type { SourceHandle } from "@/registry/benchcn/lib/source-store";
 import { setCommand } from "@/registry/benchcn/lib/wire";
 import { ActuatorControl } from "@/registry/benchcn/ui/actuator-control/actuator-control";
@@ -140,7 +140,7 @@ function Panel({
       {...props}
     >
       <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <InstrumentLabel>{title}</InstrumentLabel>
+        <InstrumentTitle>{title}</InstrumentTitle>
         <div className="text-muted-foreground flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
           <StatusLed
             label="Drive"
@@ -177,7 +177,7 @@ function Panel({
           <div className="flex min-h-0 flex-col gap-4">
             {driveControl}
             <Heading.Root className={cn(INSTRUMENT_FRAME, "min-h-0 flex-1")} heading={heading}>
-              <InstrumentLabel>Compass</InstrumentLabel>
+              <InstrumentTitle>Compass</InstrumentTitle>
               <div className="[container-type:size] flex min-h-0 flex-1 items-center justify-center">
                 <Heading.Card style={{ width: "min(100cqw, 100cqh)" }} />
               </div>

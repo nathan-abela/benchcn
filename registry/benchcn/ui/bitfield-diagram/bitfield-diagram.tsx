@@ -13,7 +13,7 @@ import {
   layoutBitfield,
   toggleBit,
 } from "@/registry/benchcn/lib/bitfield";
-import { channelToken, INSTRUMENT_FRAME, InstrumentLabel } from "@/registry/benchcn/lib/instrument";
+import { channelToken, INSTRUMENT_FRAME, InstrumentTitle } from "@/registry/benchcn/lib/instrument";
 
 export type BitfieldDiagramProps = ComponentProps<"div"> & {
   fields: Bitfield[];
@@ -73,7 +73,7 @@ export function BitfieldDiagram({
       {...props}
     >
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-        <InstrumentLabel>{title}</InstrumentLabel>
+        <InstrumentTitle>{title}</InstrumentTitle>
         <span className="font-mono text-xs tabular-nums">
           {name ? <span className="text-muted-foreground mr-2">{name}</span> : null}
           {value !== undefined ? (

@@ -28,9 +28,9 @@ import {
   FOCUSABLE_DISABLED,
   TOUCH_TARGET,
   INSTRUMENT_FRAME,
-  InstrumentLabel,
   Readout as ReadoutCell,
   resolveCssColor,
+  InstrumentTitle,
 } from "@/registry/benchcn/lib/instrument";
 import {
   clampSpan,
@@ -1345,7 +1345,7 @@ export function SpectrumAnalyzer({
   return (
     <Root className={cn(INSTRUMENT_FRAME, className)} {...props}>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <InstrumentLabel>{title}</InstrumentLabel>
+        <InstrumentTitle>{title}</InstrumentTitle>
         {/* Five buttons at touch spacing do not fit beside the status on a narrow phone. */}
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
           <Status />

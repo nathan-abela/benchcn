@@ -7,7 +7,7 @@ import { type ComponentProps, type ReactElement, type ReactNode, useEffect, useS
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { type AlarmPriority, type AlarmRecord, alarmState } from "@/registry/benchcn/lib/alarms";
-import { INSTRUMENT_FRAME, InstrumentLabel } from "@/registry/benchcn/lib/instrument";
+import { INSTRUMENT_FRAME, InstrumentTitle } from "@/registry/benchcn/lib/instrument";
 
 export type { AlarmPriority, AlarmRecord, AlarmRule } from "@/registry/benchcn/lib/alarms";
 
@@ -99,7 +99,7 @@ export function AlarmList({
     <div data-slot="alarm-list" className={cn(INSTRUMENT_FRAME, className)} {...props}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-baseline gap-3">
-          <InstrumentLabel>{title}</InstrumentLabel>
+          <InstrumentTitle>{title}</InstrumentTitle>
           <span className="text-muted-foreground text-xs tabular-nums">
             {active} active, {unacked} unacknowledged
           </span>

@@ -19,8 +19,8 @@ import type { StripSeries } from "@/registry/benchcn/hooks/use-strip-series";
 import {
   channelToken,
   INSTRUMENT_FRAME,
-  InstrumentLabel,
   resolveCssColor,
+  InstrumentTitle,
 } from "@/registry/benchcn/lib/instrument";
 import {
   firstAtOrAfter,
@@ -323,7 +323,7 @@ export function StripChart({
       {...props}
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <InstrumentLabel>{title}</InstrumentLabel>
+        <InstrumentTitle>{title}</InstrumentTitle>
         <div className="ml-auto flex items-center gap-3">
           <span className="text-muted-foreground text-xs tabular-nums">
             {hover === null ? `${seconds} s` : `-${formatOffset(hover.offset)}`}

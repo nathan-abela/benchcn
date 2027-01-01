@@ -29,9 +29,9 @@ import {
 } from "@/registry/benchcn/lib/attitude";
 import {
   INSTRUMENT_FRAME,
-  InstrumentLabel,
   InstrumentReadback,
   InstrumentReadbacks,
+  InstrumentTitle,
 } from "@/registry/benchcn/lib/instrument";
 
 export type AttitudeRootProps = ComponentProps<"div"> & {
@@ -356,7 +356,7 @@ export function AttitudeIndicator({
 }: AttitudeIndicatorProps): ReactElement {
   return (
     <Root className={cn(INSTRUMENT_FRAME, className)} {...props}>
-      <InstrumentLabel>{title}</InstrumentLabel>
+      <InstrumentTitle>{title}</InstrumentTitle>
       <Horizon />
       <Readout />
       {children}

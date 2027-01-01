@@ -23,8 +23,8 @@ import { type CanvasFrame, useCanvas } from "@/registry/benchcn/hooks/use-canvas
 import { type ColorMap, colorMapStops, createColorLut } from "@/registry/benchcn/lib/color-maps";
 import {
   INSTRUMENT_FRAME,
-  InstrumentLabel,
   Readout as ReadoutCell,
+  InstrumentTitle,
 } from "@/registry/benchcn/lib/instrument";
 import {
   cellAt,
@@ -630,7 +630,7 @@ export function ThermalGrid({
   return (
     <Root className={cn(INSTRUMENT_FRAME, className)} {...props}>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <InstrumentLabel>{title}</InstrumentLabel>
+        <InstrumentTitle>{title}</InstrumentTitle>
         <Status />
       </div>
       <Screen />

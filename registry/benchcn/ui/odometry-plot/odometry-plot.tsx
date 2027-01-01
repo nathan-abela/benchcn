@@ -5,7 +5,11 @@
 import type { ComponentProps, ReactElement, ReactNode } from "react";
 
 import { cn } from "@/lib/utils";
-import { INSTRUMENT_FRAME, InstrumentLabel } from "@/registry/benchcn/lib/instrument";
+import {
+  INSTRUMENT_FRAME,
+  InstrumentLabel,
+  InstrumentTitle,
+} from "@/registry/benchcn/lib/instrument";
 
 export type OdometryPoint = { x: number; y: number };
 /** `heading` in degrees, counterclockwise from +x. */
@@ -87,7 +91,7 @@ export function OdometryPlot({
   return (
     <div data-slot="odometry-plot" className={cn(INSTRUMENT_FRAME, className)} {...props}>
       <div className="flex items-center justify-between gap-3">
-        <InstrumentLabel>{title}</InstrumentLabel>
+        <InstrumentTitle>{title}</InstrumentTitle>
         <InstrumentLabel className="tabular-nums">
           Grid {format(step, step)} {unit}
         </InstrumentLabel>

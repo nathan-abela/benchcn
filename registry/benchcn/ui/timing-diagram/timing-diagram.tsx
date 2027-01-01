@@ -4,7 +4,7 @@
 import { type ComponentProps, type ReactElement, type ReactNode, useId, useMemo } from "react";
 
 import { cn } from "@/lib/utils";
-import { channelToken, INSTRUMENT_FRAME, InstrumentLabel } from "@/registry/benchcn/lib/instrument";
+import { channelToken, INSTRUMENT_FRAME, InstrumentTitle } from "@/registry/benchcn/lib/instrument";
 import {
   parseWave,
   type WaveSegment,
@@ -76,7 +76,7 @@ export function TimingDiagram({
 
   return (
     <div data-slot="timing-diagram" className={cn(INSTRUMENT_FRAME, "gap-3", className)} {...props}>
-      <InstrumentLabel>{title}</InstrumentLabel>
+      <InstrumentTitle>{title}</InstrumentTitle>
       <div className="overflow-x-auto">
         <svg
           viewBox={`0 0 ${width} ${height}`}

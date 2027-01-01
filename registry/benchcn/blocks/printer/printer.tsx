@@ -16,9 +16,9 @@ import {
 } from "@/registry/benchcn/lib/actuator";
 import {
   INSTRUMENT_FRAME,
-  InstrumentLabel,
   InstrumentReadback,
   InstrumentReadbacks,
+  InstrumentTitle,
 } from "@/registry/benchcn/lib/instrument";
 import type { SourceHandle } from "@/registry/benchcn/lib/source-store";
 import { roundTo } from "@/registry/benchcn/lib/stepper";
@@ -239,7 +239,7 @@ function Panel({
       {...props}
     >
       <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <InstrumentLabel>{title}</InstrumentLabel>
+        <InstrumentTitle>{title}</InstrumentTitle>
         <div className="text-muted-foreground flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
           <StatusLed label="Printing" color="green" size="sm" on={phase === "printing"} showLabel />
           <StatusLed

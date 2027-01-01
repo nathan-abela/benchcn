@@ -6,7 +6,7 @@ import type { ComponentProps, ReactElement } from "react";
 
 import { cn } from "@/lib/utils";
 import { useMockDevice } from "@/registry/benchcn/hooks/use-mock-device";
-import { InstrumentLabel } from "@/registry/benchcn/lib/instrument";
+import { InstrumentLabel, InstrumentTitle } from "@/registry/benchcn/lib/instrument";
 import type { SourceHandle } from "@/registry/benchcn/lib/source-store";
 import type { WireSample } from "@/registry/benchcn/lib/wire";
 import { BatteryIndicator } from "@/registry/benchcn/ui/battery-indicator/battery-indicator";
@@ -99,7 +99,7 @@ function Panel({
       {...props}
     >
       <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <InstrumentLabel>{title}</InstrumentLabel>
+        <InstrumentTitle>{title}</InstrumentTitle>
         <div className="text-muted-foreground flex flex-wrap items-center justify-end gap-x-4 gap-y-1 text-sm">
           <SignalStrength label="Wi-Fi" value={rssi} />
           <BatteryIndicator label="Battery" unit="V" min={3.0} max={4.2} value={battery} />

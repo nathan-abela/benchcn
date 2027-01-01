@@ -6,7 +6,7 @@ import type { ComponentProps, ReactElement } from "react";
 import { cn } from "@/lib/utils";
 import { useMockDevice } from "@/registry/benchcn/hooks/use-mock-device";
 import { INITIAL_ACTUATOR_STATE } from "@/registry/benchcn/lib/actuator";
-import { InstrumentLabel } from "@/registry/benchcn/lib/instrument";
+import { InstrumentTitle } from "@/registry/benchcn/lib/instrument";
 import type { SourceHandle } from "@/registry/benchcn/lib/source-store";
 import type { WireSample } from "@/registry/benchcn/lib/wire";
 import { ActuatorControl } from "@/registry/benchcn/ui/actuator-control/actuator-control";
@@ -89,7 +89,7 @@ function Panel({
     >
       <header className="flex items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <InstrumentLabel>{title}</InstrumentLabel>
+          <InstrumentTitle>{title}</InstrumentTitle>
         </div>
         <div className="flex items-center gap-4">
           <StatusLed label="Power" color="green" size="sm" showLabel />

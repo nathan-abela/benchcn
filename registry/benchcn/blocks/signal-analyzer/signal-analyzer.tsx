@@ -14,7 +14,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useRingBuffer } from "@/registry/benchcn/hooks/use-ring-buffer";
-import { INSTRUMENT_FRAME, InstrumentLabel } from "@/registry/benchcn/lib/instrument";
+import { INSTRUMENT_FRAME, InstrumentTitle } from "@/registry/benchcn/lib/instrument";
 import { createMockDevice } from "@/registry/benchcn/lib/mock-device";
 import type { SourceHandle } from "@/registry/benchcn/lib/source-store";
 import { nearestPowerOfTwo } from "@/registry/benchcn/lib/spectrum-math";
@@ -150,7 +150,7 @@ function Panel({
       {...props}
     >
       <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <InstrumentLabel>{title}</InstrumentLabel>
+        <InstrumentTitle>{title}</InstrumentTitle>
         <div className="flex items-center gap-3">
           <span className="text-muted-foreground text-xs tabular-nums">
             {sampleRate > 0 ? formatSi(sampleRate, "Sa/s") : "--"}
@@ -256,7 +256,7 @@ function Panel({
 function Heading({ label, children }: { label: string; children: ReactNode }): ReactElement {
   return (
     <div className="flex items-center justify-between gap-2">
-      <InstrumentLabel>{label}</InstrumentLabel>
+      <InstrumentTitle>{label}</InstrumentTitle>
       {children}
     </div>
   );

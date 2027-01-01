@@ -22,10 +22,10 @@ import { type CanvasFrame, useCanvas } from "@/registry/benchcn/hooks/use-canvas
 import {
   channelToken,
   INSTRUMENT_FRAME,
-  InstrumentLabel,
   Readout as ReadoutCell,
   resolveCssColor,
   useReducedMotion,
+  InstrumentTitle,
 } from "@/registry/benchcn/lib/instrument";
 import {
   captureWindow,
@@ -833,7 +833,7 @@ export function Oscilloscope({
   return (
     <Root className={cn(INSTRUMENT_FRAME, className)} {...props}>
       <div className="flex items-center justify-between">
-        <InstrumentLabel>{title}</InstrumentLabel>
+        <InstrumentTitle>{title}</InstrumentTitle>
         <Status />
       </div>
       <Screen />

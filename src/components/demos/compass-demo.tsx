@@ -4,7 +4,7 @@ import { Slider } from "@/components/ui/slider";
 import { cn } from "@/lib/utils";
 import { useMockDevice } from "@/registry/benchcn/hooks/use-mock-device";
 import { headingError, headingFromYaw } from "@/registry/benchcn/lib/compass";
-import { INSTRUMENT_FRAME, InstrumentLabel } from "@/registry/benchcn/lib/instrument";
+import { INSTRUMENT_FRAME, InstrumentTitle } from "@/registry/benchcn/lib/instrument";
 import { setCommand, type WireSample } from "@/registry/benchcn/lib/wire";
 import { Compass, Heading } from "@/registry/benchcn/ui/compass/compass";
 
@@ -72,7 +72,7 @@ export function CompassDemo(): ReactElement {
         heading={shown}
         target={target}
       >
-        <InstrumentLabel>Compass</InstrumentLabel>
+        <InstrumentTitle>Compass</InstrumentTitle>
         <Heading.Card
           className={cn(
             "select-none pointer-fine:cursor-grab pointer-fine:active:cursor-grabbing",

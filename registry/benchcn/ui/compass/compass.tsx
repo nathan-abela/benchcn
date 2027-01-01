@@ -24,9 +24,9 @@ import {
 } from "@/registry/benchcn/lib/compass";
 import {
   INSTRUMENT_FRAME,
-  InstrumentLabel,
   InstrumentReadback,
   InstrumentReadbacks,
+  InstrumentTitle,
 } from "@/registry/benchcn/lib/instrument";
 
 export type HeadingRootProps = ComponentProps<"div"> & {
@@ -286,7 +286,7 @@ export function Compass({
 }: CompassProps): ReactElement {
   return (
     <Root className={cn(INSTRUMENT_FRAME, className)} {...props}>
-      <InstrumentLabel>{title}</InstrumentLabel>
+      <InstrumentTitle>{title}</InstrumentTitle>
       <Card />
       <Readout />
       {children}

@@ -21,9 +21,9 @@ import {
   FOCUSABLE_DISABLED,
   TOUCH_TARGET,
   INSTRUMENT_FRAME,
-  InstrumentLabel,
   resolveCssColor,
   useReducedMotion,
+  InstrumentTitle,
 } from "@/registry/benchcn/lib/instrument";
 import {
   type DecodedTransaction,
@@ -517,7 +517,7 @@ export function LogicAnalyzer({
   return (
     <div data-slot="logic-analyzer" className={cn(INSTRUMENT_FRAME, className)} {...props}>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <InstrumentLabel>{title}</InstrumentLabel>
+        <InstrumentTitle>{title}</InstrumentTitle>
         <div className="flex items-center gap-3">
           <span className="text-muted-foreground text-xs tabular-nums">
             {decode ? `${decode.protocol} · ` : ""}

@@ -19,7 +19,7 @@ import {
 import {
   FOCUSABLE_DISABLED,
   INSTRUMENT_FRAME,
-  InstrumentLabel,
+  InstrumentTitle,
 } from "@/registry/benchcn/lib/instrument";
 
 export type { I2cDevice, I2cScan } from "@/registry/benchcn/lib/i2c-scan";
@@ -85,7 +85,7 @@ export function I2cScanner({
     >
       <div className="flex min-h-7 items-center justify-between gap-3">
         <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-          <InstrumentLabel>{title}</InstrumentLabel>
+          <InstrumentTitle>{title}</InstrumentTitle>
           <span aria-hidden className="text-xs leading-none font-medium tabular-nums">
             {scanning ? "Scanning" : summary}
           </span>

@@ -14,7 +14,7 @@ import {
 } from "react";
 
 import { cn } from "@/lib/utils";
-import { INSTRUMENT_FRAME, InstrumentLabel } from "@/registry/benchcn/lib/instrument";
+import { INSTRUMENT_FRAME, InstrumentTitle } from "@/registry/benchcn/lib/instrument";
 import type { WireLogLevel } from "@/registry/benchcn/lib/wire";
 
 export type ConsoleLine = {
@@ -186,7 +186,7 @@ export function SerialConsole({
   return (
     <div data-slot="serial-console" className={cn(INSTRUMENT_FRAME, "gap-2", className)} {...props}>
       <div className="flex items-center justify-between gap-3">
-        <InstrumentLabel>{title}</InstrumentLabel>
+        <InstrumentTitle>{title}</InstrumentTitle>
         <span className="text-muted-foreground text-xs tabular-nums">
           {status}
           {status ? " · " : ""}
