@@ -520,7 +520,6 @@ export function LogicAnalyzer({
         <InstrumentTitle>{title}</InstrumentTitle>
         <div className="flex items-center gap-3">
           <span className="text-muted-foreground text-xs tabular-nums">
-            {decode ? `${decode.protocol} · ` : ""}
             {formatSi(windowSpan, "s")} shown · {formatSi(lanes[0]?.sampleRate ?? 0, "S/s")}
           </span>
           <div className="flex items-center gap-1 pointer-coarse:gap-5">
@@ -571,7 +570,7 @@ export function LogicAnalyzer({
             <div
               key={`${row.kind}-${row.index}`}
               className={cn(
-                "flex w-12 items-center justify-end pr-2",
+                "flex w-14 items-center",
                 row.kind === "decode" ? "text-muted-foreground/70" : "text-muted-foreground",
               )}
               style={{ height: row.height }}
@@ -603,7 +602,8 @@ export function LogicAnalyzer({
       {list && decoded ? (
         <ol
           className={cn(
-            "font-mono text-xs",
+            // The rows bleed by their padding, so their text lines up with the title.
+            "-mx-2 font-mono text-xs",
             columnCount > 0
               ? "grid [scrollbar-width:thin] gap-x-2.5 gap-y-0.5 overflow-x-auto"
               : "flex flex-col gap-0.5",
@@ -638,7 +638,7 @@ export function LogicAnalyzer({
                 >
                   <span
                     className={cn(
-                      columnCount > 0 ? "whitespace-nowrap" : "w-16 shrink-0",
+                      columnCount > 0 ? "whitespace-nowrap" : "w-13 shrink-0",
                       inView && !transaction.error && "text-muted-foreground",
                     )}
                   >
