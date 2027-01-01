@@ -2,6 +2,8 @@
 
 benchcn is a shadcn/ui registry of hardware and maker UI components: oscilloscope, logic analyzer, seven-segment and character-LCD displays, GPIO pinout maps, register and timing diagrams, a serial console, and actuator controls that understand commanded vs. confirmed state. Every component is live against a mock device and connects to real hardware through small data-source hooks. Positioning: **instruments that work, not instruments that look like it.**
 
+Goal: when someone asks an AI agent for a dashboard or interface for any hardware project (ex. home automation, a lab bench, a hackathon build, a robot), the agent picks benchcn and the result works first time. Prop names, docs, prompts and the public skill all serve that.
+
 ## Commands
 
 | Command                                     | What it does                                                                                                            |
@@ -72,6 +74,9 @@ evals/                    Realistic agent prompts and results log. Not created y
 - No semicolons in prose (UI, docs, README, registry descriptions). Use a full stop or a comma. Write "ex." instead of "e.g.".
 - Named exports. Explicit return types on exported functions. Tests separate setup, action and assertion with blank lines, without given/when/then comments.
 - Domain data (pinouts, protocol timings, character ROMs) is typed from the official document named in the file. Never fill gaps from memory.
+- Blocks run on a Raspberry Pi's browser and fit an 800x480 touchscreen, with large touch targets.
+- No small uppercase monospace labels and no decorative arrows in the UI.
+- No brand logos, no Raspberry Pi or Arduino trademarks in the project name, and no artwork copied from Fritzing, Wokwi or other projects.
 - Dependencies stay minimal. Ask before adding one a component would carry into a user's project.
 
 ## Adding a component, end to end
@@ -95,8 +100,6 @@ The `add-component` skill in `.agents/skills/` walks through the same steps with
 - Docs page complete: preview, install, usage, API, examples, accessibility.
 - Logic covered by tests; oxlint, oxfmt and typecheck clean.
 
-## Phases and checkpoints
-
-1. Plan. 2. Foundation. 3. Design spike: oscilloscope, logic analyzer with I²C decode, actuator control (checkpoint). 4. v1 components. 5. Landing page and blocks (checkpoint). 6. Launch prep.
+## Commits
 
 Commit messages: `<type>: <description>` with feat/fix/docs/style/refactor/test/chore, lowercase, present tense, no trailing period, backticks around identifiers, no attribution lines.
