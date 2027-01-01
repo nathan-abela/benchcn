@@ -94,7 +94,7 @@ function Home(): ReactElement {
         <Section
           id="scenarios"
           title="Six dashboards and a datasheet"
-          lede="The dashboards are blocks that run on the same mock device. Switch the supply on, zoom the analyzer, add a wiring mistake."
+          lede="The dashboards are blocks that run on the same mock device. Change the voltage, zoom the analyzer, add a wiring mistake."
         >
           <ScenarioTabs />
         </Section>

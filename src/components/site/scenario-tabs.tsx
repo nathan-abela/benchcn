@@ -3,6 +3,7 @@ import { motion, useReducedMotion } from "motion/react";
 import { lazy, type ReactElement, Suspense, useState } from "react";
 
 import { Placeholder, type PlaceholderHeights } from "@/components/site/placeholder";
+import { useRunningDevice } from "@/components/site/use-running-device";
 import { cn } from "@/lib/utils";
 import { PowerBench } from "@/registry/benchcn/blocks/power-bench/power-bench";
 
@@ -97,14 +98,26 @@ const SCENARIOS = [
 type ScenarioId = (typeof SCENARIOS)[number]["id"];
 
 const PLACEHOLDERS: Record<ScenarioId, PlaceholderHeights> = {
-  power: { base: 1648, sm: 1422, md: 1178, lg: 1122, xl: 916 },
-  plant: { base: 1106, sm: 831, lg: 566 },
-  weather: { base: 896, sm: 931, md: 483 },
-  signals: { base: 1217, sm: 751, md: 811, lg: 861, xl: 989 },
-  thermal: { base: 845, sm: 1021, md: 1105, lg: 576, xl: 691 },
-  robot: { base: 2304, sm: 1473, md: 1529, lg: 1180, xl: 1265 },
-  datasheet: { base: 2333, sm: 2057, lg: 1461 },
+  power: { base: 1732, sm: 1430, md: 1186, lg: 1130, xl: 924 },
+  plant: { base: 1111, sm: 839, lg: 574 },
+  weather: { base: 901, sm: 928, md: 483 },
+  signals: { base: 1229, sm: 759, md: 819, lg: 869, xl: 1019 },
+  thermal: { base: 849, sm: 1025, md: 1109, lg: 580, xl: 695 },
+  robot: { base: 2336, sm: 1485, md: 1541, lg: 1192, xl: 1277 },
+  datasheet: { base: 2365, sm: 2089, lg: 1469 },
 };
+
+// Against the mock load, which swings between 4 and 20 ohms, this pair moves the supply in and out
+// of current limit, so the trend, the mode and the log all have something to show.
+const SUPPLY_ON = { "psu-v": 12, "psu-i": 1.5, "psu-out": true } as const;
+
+function RunningPowerBench(): ReactElement {
+  const source = useRunningDevice(
+    { seed: 31, sampleInterval: 500, failSafe: { "psu-out": false } },
+    SUPPLY_ON,
+  );
+  return <PowerBench source={source} />;
+}
 
 export function ScenarioTabs(): ReactElement {
   const [active, setActive] = useState<ScenarioId>("power");
@@ -164,7 +177,7 @@ export function ScenarioTabs(): ReactElement {
       <div role="tabpanel" className="min-h-72">
         <Suspense fallback={<Placeholder heights={PLACEHOLDERS[active]} />}>
           <div key={active} className="rise-in">
-            {active === "power" ? <PowerBench key="power" /> : null}
+            {active === "power" ? <RunningPowerBench key="power" /> : null}
             {active === "plant" ? <PlantMonitor key="plant" /> : null}
             {active === "weather" ? <WeatherStation key="weather" /> : null}
             {active === "signals" ? <SignalAnalyzer key="signals" /> : null}
