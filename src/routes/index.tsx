@@ -51,7 +51,7 @@ function Section({
       <div className="mx-auto w-full max-w-[1400px] px-4 py-20 md:px-6 lg:py-28">
         <div className="rise-on-view mb-8 flex max-w-2xl flex-col gap-3">
           <h2 className="text-2xl font-medium tracking-tight sm:text-3xl">{title}</h2>
-          {lede ? <p className="text-lg text-pretty">{lede}</p> : null}
+          {lede ? <p className="text-muted-foreground text-lg text-pretty">{lede}</p> : null}
         </div>
         <div className="rise-on-view">{children}</div>
       </div>
@@ -68,7 +68,7 @@ function Home(): ReactElement {
             <h1 className="text-[clamp(2.5rem,7vw,3.75rem)] leading-[1] font-medium tracking-[-0.03em] text-balance">
               Hardware UI for shadcn/ui
             </h1>
-            <p className="max-w-[52ch] text-lg text-pretty [--rise-delay:60ms]">
+            <p className="text-muted-foreground max-w-[52ch] text-lg text-pretty [--rise-delay:60ms]">
               Instruments, displays and controls that work with real hardware. Live against a mock
               device, one line from your ESP32 or Pico.
             </p>
