@@ -498,8 +498,10 @@ function Screen({ graticule = true, className, ...props }: ScopeScreenProps): Re
       const snapshot: ScopeSnapshot = { triggered: false, measurements: {} };
 
       let anchorFromEnd: number | null = null;
-      if (source) {
-        const values = getSamples(source);
+      // Live data moves on between reads, so the trace must be drawn from the samples that triggered.
+      const sourceValues = source ? getSamples(source) : null;
+      if (source && sourceValues) {
+        const values = sourceValues;
         const windowLength = Math.max(2, Math.round(windowSeconds * source.sampleRate));
         const capture = captureWindow(values, {
           windowLength,
@@ -523,7 +525,7 @@ function Screen({ graticule = true, className, ...props }: ScopeScreenProps): Re
 
       channels.forEach((channel, index) => {
         if (channel.visible === false) return;
-        const values = getSamples(channel);
+        const values = channel === source && sourceValues ? sourceValues : getSamples(channel);
         const windowLength = Math.max(2, Math.round(windowSeconds * channel.sampleRate));
         const start =
           anchorFromEnd === null
