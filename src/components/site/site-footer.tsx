@@ -1,8 +1,8 @@
 import { Link } from "@tanstack/react-router";
 import type { ReactElement } from "react";
 
-import { CATEGORY_LABEL, CATEGORY_ORDER } from "@/components/site/component-grid";
 import { Wordmark } from "@/components/site/logo";
+import { CATEGORY_LABEL, CATEGORY_ORDER } from "@/lib/categories";
 import { StatusLed } from "@/registry/benchcn/ui/status-led/status-led";
 import { registry } from "@/registry/registry";
 
