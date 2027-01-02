@@ -5,6 +5,7 @@ import { Fragment, type ReactElement, type ReactNode } from "react";
 import { buildAgentPrompt } from "@/components/site/agent-prompt";
 import { Bench } from "@/components/site/bench";
 import { CopyButton } from "@/components/site/copy-button";
+import { HeroSignal } from "@/components/site/hero-signal";
 import { InstallTabs } from "@/components/site/install-tabs";
 import { PartsWall } from "@/components/site/parts-wall";
 import { ScenarioTabs } from "@/components/site/scenario-tabs";
@@ -63,32 +64,35 @@ function Home(): ReactElement {
   return (
     <HomeLayout {...baseOptions()} nav={{ component: <SiteNav /> }}>
       <main className="flex flex-col">
-        <section className="mx-auto flex w-full max-w-[1400px] flex-col gap-10 px-4 pt-12 pb-20 md:px-6 lg:pt-16 lg:pb-28">
-          <div className="*:rise-in mx-auto flex max-w-3xl flex-col items-center gap-5 text-center">
-            <h1 className="text-[clamp(2.5rem,7vw,3.75rem)] leading-[1] font-medium tracking-[-0.03em] text-balance">
-              Hardware UI for shadcn/ui
-            </h1>
-            <p className="text-muted-foreground max-w-[52ch] text-lg text-pretty [--rise-delay:60ms]">
-              Instruments, displays and controls that work with real hardware. Live against a mock
-              device, one line from your ESP32 or Pico.
-            </p>
-            <div className="flex flex-wrap items-center justify-center gap-3 [--rise-delay:120ms]">
-              <Link
-                to="/docs/$"
-                params={{ _splat: "" }}
-                className="press bg-primary text-primary-foreground inline-flex h-10 items-center rounded-lg px-5 text-sm font-medium"
-              >
-                Read the docs
-              </Link>
-              <a
-                href={siteConfig.repo.url}
-                className="press bg-card hover:bg-accent inline-flex h-10 items-center rounded-lg border px-5 text-sm font-medium"
-              >
-                GitHub
-              </a>
+        <section className="relative isolate">
+          <HeroSignal />
+          <div className="mx-auto flex w-full max-w-[1400px] flex-col gap-10 px-4 pt-12 pb-20 md:px-6 lg:pt-16 lg:pb-28">
+            <div className="*:rise-in mx-auto flex max-w-3xl flex-col items-center gap-5 text-center">
+              <h1 className="text-[clamp(2.5rem,7vw,3.75rem)] leading-[1] font-medium tracking-[-0.03em] text-balance">
+                Hardware UI for shadcn/ui
+              </h1>
+              <p className="text-muted-foreground max-w-[52ch] text-lg text-pretty [--rise-delay:60ms]">
+                Instruments, displays and controls that work with real hardware. Live against a mock
+                device, one line from your ESP32 or Pico.
+              </p>
+              <div className="flex flex-wrap items-center justify-center gap-3 [--rise-delay:120ms]">
+                <Link
+                  to="/docs/$"
+                  params={{ _splat: "" }}
+                  className="press bg-primary text-primary-foreground inline-flex h-10 items-center rounded-lg px-5 text-sm font-medium"
+                >
+                  Read the docs
+                </Link>
+                <a
+                  href={siteConfig.repo.url}
+                  className="press bg-card hover:bg-accent inline-flex h-10 items-center rounded-lg border px-5 text-sm font-medium"
+                >
+                  GitHub
+                </a>
+              </div>
             </div>
+            <Bench />
           </div>
-          <Bench />
         </section>
 
         <Section
