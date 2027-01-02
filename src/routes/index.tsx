@@ -4,9 +4,9 @@ import { Fragment, type ReactElement, type ReactNode } from "react";
 
 import { buildAgentPrompt } from "@/components/site/agent-prompt";
 import { Bench } from "@/components/site/bench";
-import { ComponentList } from "@/components/site/component-grid";
 import { CopyButton } from "@/components/site/copy-button";
 import { InstallTabs } from "@/components/site/install-tabs";
+import { PartsWall } from "@/components/site/parts-wall";
 import { ScenarioTabs } from "@/components/site/scenario-tabs";
 import { SiteFooter } from "@/components/site/site-footer";
 import { SiteNav } from "@/components/site/site-nav";
@@ -139,9 +139,15 @@ function Home(): ReactElement {
         <Section
           id="components"
           title={`${countOf("registry:ui")} components, ${countOf("registry:block")} dashboards`}
-          lede="Each page has a live preview, the install command, the API and a prompt for your assistant."
         >
-          <ComponentList />
+          <PartsWall />
+          <Link
+            to="/docs/$"
+            params={{ _splat: "components" }}
+            className="press bg-muted hover:bg-accent mt-6 inline-flex h-10 items-center rounded-lg px-5 text-sm font-medium"
+          >
+            All components
+          </Link>
         </Section>
 
         <Section
